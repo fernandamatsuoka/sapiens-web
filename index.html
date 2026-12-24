@@ -59,6 +59,10 @@ tr.day td{background:rgba(127,127,127,.08);font-weight:600;font-size:13px}td inp
 .ctime{font:600 12px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;letter-spacing:.08em;color:var(--mute)}
 @media (max-width:640px){.citem{flex-direction:column}.citem img{width:100%;height:200px}.cover,.cintro,.cday,.cprice{padding-left:22px;padding-right:22px}.ctitle{font-size:30px}}
 @media print{header,.noprint{display:none!important}body{background:#fff}main{padding:0;max-width:none}.cv{border:0;max-width:none}.cover{-webkit-print-color-adjust:exact;print-color-adjust:exact}.citem,.cday h3{break-inside:avoid}}
+.spaces{display:flex;gap:6px;margin-top:16px}.spaces a{padding:7px 16px;border-radius:99px;text-decoration:none;font-weight:600;font-size:14px;color:var(--mute);border:1px solid var(--line);background:var(--card)}.spaces a.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+nav{margin-top:10px}.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.mcard{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}.mcard img,.noimg{width:100%;height:150px;object-fit:cover;display:block}
+.noimg{display:flex;align-items:center;justify-content:center;background:rgba(127,127,127,.08);color:var(--mute);font-size:13px}.mb{padding:10px 12px}.mb p{margin:4px 0 6px}
+@media print{.spaces{display:none}}
 </style>
 </head>
 <body>
@@ -75,7 +79,7 @@ const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Stri
 const today=()=>iso(new Date());
 const GORDER=["1–2","3–4","5–6","7–8","9–10","per person","per hour"];
 const VIEWS=[["files","Files"],["products","Products"],["costs","Cost blocks"],["suppliers","Suppliers"],["seasons","Seasons"],["hotels","Hotel deals"],["rules","Rules"],["review","To review"]];
-let me=null,D=null,S={nf:false,det:null,id:null,lastP:null,lastD:null,q:"",fc:"",fs:"",open:null,mode:"plan",hist:null,note:""};
+let me=null,D=null,S={closed:false,past:false,sk:"",fst:"",dfrom:"",nf:false,det:null,id:null,lastP:null,lastD:null,q:"",fc:"",fs:"",open:null,mode:"plan",hist:null,note:""};
 
 function currentRate(b){const t=today();
   const ok=(b.cost_rate||[]).filter(r=>r.valid_from<=t&&(!r.valid_to||r.valid_to>=t)).sort((a,c)=>c.valid_from.localeCompare(a.valid_from));
@@ -117,12 +121,12 @@ function vSeasons(){return tbl(["Season","Type","From","To","Countries","Applies
 function vHotels(){return`<p class="intro">Hotels are priced from the rate obtained and the online reference. This list holds the commission deals.</p>`+tbl(["Hotel","City","Best rate type","Commission to Sapiens","Notes"],D.deals.map(d=>`<tr><td><b>${esc(d.hotel?.name||"Programme wide")}</b></td><td>${esc(d.hotel?.city||"")}</td><td>${esc(d.rate_type)}</td><td>${d.commission_pct!=null?Number(d.commission_pct)+"%":"net rate"}</td><td class="small mute">${esc(d.notes||"")}</td></tr>`))}
 function vRules(){return`<p class="intro">The pricing rules the system applies. Only admins can change them.</p>`+tbl(["Rule","Setting"],D.rules.map(r=>`<tr><td style="white-space:nowrap"><b>${esc(r.label)}</b></td><td class="small"><code>${esc(JSON.stringify(r.value))}</code></td></tr>`))}
 function vReview(){const nb=below();return`<div class="bar">${modeSel()}</div><h2>Rows below target margin</h2><p class="intro">Calculated from the costs selected above. "NETT at target" is the cost divided by one minus the target, rounded up with the house rule.</p>`+(nb.length?tbl(["Product","Guests","Cost","NETT","Margin","Target","NETT at target"],nb.map(([p,r,c])=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(r.guests)}</td><td class="num">${eur(c.cost)}</td><td class="num">${eur(c.nett)}</td><td class="num"><span class="chip bad">${c.m.toFixed(1)}%</span></td><td class="num">${c.t}%</td><td class="num">${eur(c.sug)}</td></tr>`)):'<p class="mute">None.</p>')}
-const R={files:vFiles,file:vFile,itin:vItin,view:vView,products:vProducts,costs:vCosts,suppliers:vSuppliers,seasons:vSeasons,hotels:vHotels,rules:vRules,review:vReview};
-const view=()=>{const h=location.hash.slice(1).split("/");S.id=h[1]||null;return R[h[0]]?h[0]:"files"};
+const R={dash:vDash,all:vAll,services:vServices,day:vDay,menu:vMenu,hotellist:vHotelList,samples:vSamples,files:vFiles,file:vFile,itin:vItin,view:vView,products:vProducts,costs:vCosts,suppliers:vSuppliers,seasons:vSeasons,hotels:vHotels,rules:vRules,review:vReview};
+const view=()=>{const h=location.hash.slice(1).split("/");S.id=h[1]||null;return R[h[0]]?h[0]:"dash"};
 
 function render(keep){
   const v=view();
-  $("app").innerHTML=`<header><div class="top"><div><h1>Sapiens System</h1><div class="mute small">Files, quotes and product catalogue</div></div><div class="small">${esc(me.full_name)} <span class="chip ${me.role==="admin"?"ok":"warn"}">${me.role}</span> <button id="out">Sign out</button></div></div><nav>${VIEWS.map(([k,l])=>`<a href="#${k}" class="${k===v||(k==="files"&&["file","itin","view"].includes(v))?"on":""}">${l}</a>`).join("")}</nav></header><main>${S.note&&v!=="costs"?`<div class="msg ${/could not|Please|needs|no catalogue/i.test(S.note)?"bad":"ok"} noprint" style="margin:0 0 12px">${esc(S.note)}</div>`:""}${R[v]()}</main>`;
+  $("app").innerHTML=`<header><div class="top"><div><h1>Sapiens System</h1><div class="mute small">Operations and Products</div></div><div class="small">${esc(me.full_name)} <span class="chip ${me.role==="admin"?"ok":"warn"}">${me.role}</span> <button id="out">Sign out</button></div></div>${navHtml(v)}</header><main>${S.note&&v!=="costs"?`<div class="msg ${/could not|Please|needs|no catalogue/i.test(S.note)?"bad":"ok"} noprint" style="margin:0 0 12px">${esc(S.note)}</div>`:""}${R[v]()}</main>`;
   if(keep){const e=$(keep);if(e){e.focus();e.setSelectionRange?.(e.value.length,e.value.length)}}
 }
 function loginScreen(msg,cls){
@@ -139,10 +143,11 @@ async function load(){
     sb.from("hotel_deal").select("rate_type,commission_pct,notes,hotel:hotel_id(name,city)"),
     sb.from("pricing_rule").select("key,label,value").order("label"),
     sb.from("supplier").select("id,name,base_city").order("name"),
-    sb.from("app_user").select("id,full_name").eq("active",true).order("full_name")]);
+    sb.from("app_user").select("id,full_name").eq("active",true).order("full_name"),
+    sb.from("hotel").select("id,name,city,country").order("name")]);
   const err=q.find(x=>x.error);if(err)throw err.error;
   const keep=D?{files:D.files,itins:D.itins}:null;
-  D={users:q[6].data,blocks:q[0].data,products:q[1].data,seasons:q[2].data,deals:q[3].data,rules:q[4].data,suppliers:q[5].data};
+  D={hotels:q[7].data,users:q[6].data,blocks:q[0].data,products:q[1].data,seasons:q[2].data,deals:q[3].data,rules:q[4].data,suppliers:q[5].data};
   D.blockById=Object.fromEntries(D.blocks.map(b=>[b.id,b]));
   if(keep&&keep.files)Object.assign(D,keep);else await loadFiles();
 }
@@ -196,7 +201,7 @@ const fdate=d=>d?new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeri
 const ldate=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 const hm=t=>t?String(t).slice(0,5):"";
 const opt=(v,cur,l)=>`<option value="${esc(v)}"${String(v)===String(cur??"")?" selected":""}>${esc(l??v)}</option>`;
-const fileById=id=>D.files.find(f=>f.id===id),itinById=id=>D.itins.find(i=>i.id===id);
+const fileById=id=>id?D.files.find(f=>f.id===id):undefined,itinById=id=>D.itins.find(i=>i.id===id);
 const bracket=g=>g<=2?"1–2":g<=4?"3–4":g<=6?"5–6":g<=8?"7–8":g<=10?"9–10":null;
 const kindOf=p=>p.segment==="Tickets"?"ticket":/transfer|airport/i.test(p.segment)?"transfer":"tour";
 function seasonFor(p,d,t){let best={pct:0,name:null};if(!d)return best;
@@ -243,15 +248,15 @@ function vFile(){const f=fileById(S.id);if(!f)return`<p class="mute">This file w
   return`<p class="small"><a href="#files">← All files</a></p><h2>${esc(f.name)}</h2><p class="intro">${f.travel_start?fdate(f.travel_start)+(f.travel_end?" to "+fdate(f.travel_end):""):"Travel dates to add"} · <span class="chip warn">${esc(f.status)}</span></p>
   <h2 style="margin-top:18px">Itineraries</h2><p class="intro">Each itinerary is one option or version for this file, with its own items and prices.</p>
   ${its.length?tbl(["Itinerary","Status","Guests","Items","Grand total","Margin",""],its.map(i=>{const t=totals(i);return`<tr><td><a href="#itin/${i.id}"><b>${esc(i.name)}</b></a></td><td>${esc(i.status)}</td><td>${i.guests}</td><td>${i.itinerary_item.length}</td><td class="num">${eur(t.sell)} <span class="mute small">${i.quote_basis.toUpperCase()}</span></td><td class="num">${mchip(t)}</td><td class="num"><a href="#itin/${i.id}">Open</a> · <a href="#view/${i.id}">Client view</a> · <a href="#" data-act="it-dup" data-id="${i.id}">Duplicate</a></td></tr>`})):'<p class="mute">No itinerary yet.</p>'}
-  <p><button class="pri" data-act="it-new" data-id="${f.id}">New itinerary</button></p>
+  <p><button class="pri" data-act="it-new" data-id="${f.id}">New itinerary</button>${D.itins.some(i=>i.is_sample)?` <span class="mute small">or start from a sample</span> <select id="fs-sel">${D.itins.filter(i=>i.is_sample).map(i=>opt(i.id,"",i.name)).join("")}</select> <button data-act="it-from" data-id="${f.id}">Start from a sample</button>`:""}</p>
   <h2 style="margin-top:22px">File details</h2><div class="card pad"><div class="grid">${FIELDS.map(x=>fld(f,...x)).join("")}</div><p><button class="pri" data-act="f-save" data-id="${f.id}">Save file details</button></p></div>`}
 
 function vItin(){const it=itinById(S.id);if(!it)return`<p class="mute">This itinerary was not found. <a href="#files">Back to files</a></p>`;
-  const f=fileById(it.file_id),t=totals(it),L=it.itinerary_item,segs=[...new Set(D.products.map(p=>p.segment))];
-  let h=`<p class="small"><a href="#file/${f.id}">← ${esc(f.name)}</a></p>
+  const f=fileById(it.file_id)||{},t=totals(it),L=it.itinerary_item,segs=[...new Set(D.products.map(p=>p.segment))];
+  let h=`<p class="small">${it.is_sample?`<a href="#samples">← Sample itineraries</a> <span class="chip ok">sample</span>`:`<a href="#file/${f.id}">← ${esc(f.name)}</a>`}</p>
   <div class="card pad"><div class="grid"><label>Itinerary name<input data-h="name" value="${esc(it.name)}"></label><label>Status<select data-h="status">${["draft","sent","confirmed","archived"].map(s=>opt(s,it.status)).join("")}</select></label><label>Guests<input data-h="guests" type="number" min="1" value="${it.guests}"></label><label>Quote basis<select data-h="quote_basis">${opt("gross",it.quote_basis,"GROSS, commission included")}${opt("net",it.quote_basis,"NETT, no commission")}</select></label><label>Commission %<input data-h="commission_pct" type="number" step="any" value="${Number(it.commission_pct)}"></label>
   <label class="wide">Introduction for the client<textarea data-h="intro" rows="2">${esc(it.intro)}</textarea></label><label class="wide">Not included<textarea data-h="not_included" rows="2">${esc(it.not_included)}</textarea></label></div>
-  <p><button class="pri" data-act="it-save" data-id="${it.id}">Save and reprice</button> <a href="#view/${it.id}">Client view</a> <span class="mute small">· Changing guests, basis or commission reprices every catalogue item. Prices typed by hand are kept.</span></p></div>
+  <p><button class="pri" data-act="it-save" data-id="${it.id}">Save and reprice</button> <a href="#view/${it.id}">Client view</a>${it.is_sample?"":` · <a href="#" data-act="it-sample" data-id="${it.id}">Save as a sample</a>`} <span class="mute small">· Changing guests, basis or commission reprices every catalogue item. Prices typed by hand are kept.</span></p></div>
   <div class="stats" style="margin-top:14px"><div class="stat"><b>${eur(t.sell)}</b><span class="mute small">grand total ${it.quote_basis.toUpperCase()}</span></div>${it.quote_basis==="gross"?`<div class="stat"><b>${eur(t.comm)}</b><span class="mute small">advisor commission</span></div>`:""}<div class="stat"><b>${eur(t.rev)}</b><span class="mute small">Sapiens NETT</span></div><div class="stat"><b>${eur(t.cost)}</b><span class="mute small">cost</span></div><div class="stat"><b>${t.n?t.m.toFixed(1)+"%":"n/a"}</b><span class="mute small">margin on services </span><span class="chip ${t.cls}">${!t.n?"no services":t.cls==="ok"?"at or above 30% target":t.cls==="warn"?"below 30% target":"below 25%: approval by Fernanda or Erik"}</span></div>${t.hotels?`<div class="stat"><b>${t.mAll.toFixed(1)}%</b><span class="mute small">margin with hotels</span></div>`:""}</div>
   <div class="card pad"><b>Add from the catalogue</b><div class="bar" style="margin:8px 0 0"><select id="ai-p" style="flex:2;min-width:220px">${segs.map(s=>`<optgroup label="${esc(s)}">${D.products.filter(p=>p.segment===s).map(p=>opt(p.id,S.lastP,p.name+" · "+p.country)).join("")}</optgroup>`).join("")}</select><input type="date" id="ai-d" value="${esc(S.lastD||f.travel_start||"")}"><input type="time" id="ai-t"><button class="pri" data-act="i-add" data-id="${it.id}">Add</button></div>
   <div class="small mute" style="margin-top:10px"><b>Or add an item outside the catalogue</b> (hotel, restaurant, rail)</div><div class="bar" style="margin:6px 0 0"><select id="fi-k">${KINDS.map(k=>opt(k,"lodging")).join("")}</select><input id="fi-t" placeholder="Title"><input id="fi-c" type="number" step="any" placeholder="Cost" style="flex:0 0 100px;min-width:0"><input id="fi-s" type="number" step="any" placeholder="Selling price" style="flex:0 0 120px;min-width:0"><button data-act="i-free" data-id="${it.id}">Add</button></div></div>`;
@@ -265,10 +270,10 @@ function vItin(){const it=itinById(S.id);if(!it)return`<p class="mute">This itin
   return h+`<div style="margin-top:14px">${tbl(["Date and time","Item","Qty","Unit cost","Unit price","Line total","Margin","",""],body)}</div><p class="small mute" style="margin-top:10px">By group: ${Object.entries(groups).map(([g,v])=>esc(g)+" "+eur(v)).join(" · ")}. Optional items are not in the grand total.</p>`}
 
 function vView(){const it=itinById(S.id);if(!it)return`<p class="mute">This itinerary was not found.</p>`;
-  const f=fileById(it.file_id),t=totals(it),L=it.itinerary_item,ph=x=>(D.products.find(p=>p.id===x.product_id)?.product_photo||[]).slice().sort((a,b)=>a.sort_order-b.sort_order)[0]?.url;
+  const f=fileById(it.file_id)||{},t=totals(it),L=it.itinerary_item,ph=x=>(D.products.find(p=>p.id===x.product_id)?.product_photo||[]).slice().sort((a,b)=>a.sort_order-b.sort_order)[0]?.url;
   const cover=L.map(ph).find(Boolean),days=[...new Set(L.map(x=>x.service_date||""))];
   let h=`<p class="small noprint"><a href="#itin/${it.id}">← Back to the builder</a> · <a href="#" data-act="print">Print or save as PDF</a></p><div class="cv">
-  <div class="cover"${cover?` style="background-image:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.55)),url('${esc(cover)}')"`:""}><div class="eyebrow">${esc((f.countries||[]).join(" · ")||"Private itinerary")}</div><div class="ctitle">${esc(f.travellers||it.name)}</div><div class="csub">${f.travel_start?fdate(f.travel_start)+(f.travel_end?" to "+fdate(f.travel_end):""):""}${it.guests?" · "+it.guests+" guests":""}</div></div>
+  <div class="cover"${cover?` style="background-image:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.55)),url('${esc(cover)}')"`:""}><div class="eyebrow">${esc((f.countries||[]).join(" · ")||"Private itinerary")}</div><div class="ctitle">${esc(it.is_sample?it.name:f.travellers||it.name)}</div><div class="csub">${f.travel_start?fdate(f.travel_start)+(f.travel_end?" to "+fdate(f.travel_end):""):""}${it.guests?" · "+it.guests+" guests":""}</div></div>
   ${it.intro?`<div class="cintro">${esc(it.intro)}</div>`:""}`;
   days.forEach((d,n)=>{h+=`<section class="cday"><div class="dnum">Day ${n+1}</div><h3>${d?ldate(d):"Date to confirm"}</h3>`+L.filter(x=>(x.service_date||"")===d).map(x=>{const u=ph(x);
     return`<div class="citem">${u?`<img src="${esc(u)}" alt="">`:""}<div><div class="ctime">${hm(x.start_time)}${x.end_time?" to "+hm(x.end_time):""}${x.optional?" · Optional":""}</div><h4>${esc(x.title)}</h4>${x.description?`<p>${esc(x.description)}</p>`:""}${x.pickup?`<p class="small mute">Pick up: ${esc(x.pickup)}</p>`:""}${x.dropoff?`<p class="small mute">Drop off: ${esc(x.dropoff)}</p>`:""}${x.optional?`<p class="small mute">Optional, ${eur(Number(x.quantity)*Number(x.unit_sell))}, not in the grand total.</p>`:""}</div></div>`}).join("")+`</section>`});
@@ -299,7 +304,7 @@ const ACT={
     if(!await run(sb.from("itinerary").update(u).eq("id",id)))return;
     let n=0;const miss=[];if(u.guests!==it.guests||u.quote_basis!==it.quote_basis||u.commission_pct!==Number(it.commission_pct))for(const x of it.itinerary_item){const p=D.products.find(p=>p.id===x.product_id);if(!p)continue;
       const pr=priceItem(p,u.guests,x.service_date,u.quote_basis,u.commission_pct,x.start_time);if(!pr){miss.push(x.title);continue}
-      const v={guests_bracket:pr.bracket,unit_cost:pr.cost,unit_nett:pr.nett,season_pct:pr.season.pct,season_name:pr.season.name};if(pr.bracket==="per person")v.quantity=pr.qty;if(!x.price_overridden)v.unit_sell=pr.sell;
+      const v={guests_bracket:pr.bracket,unit_cost:pr.cost,unit_nett:pr.nett,season_pct:pr.season.pct,season_name:pr.season.name};if(/^No catalogue price/.test(x.internal_notes||""))v.internal_notes=null;if(pr.bracket==="per person")v.quantity=pr.qty;if(!x.price_overridden)v.unit_sell=pr.sell;
       if(!await run(sb.from("itinerary_item").update(v).eq("id",x.id)))return;n++}
     refresh("Itinerary saved."+(n?" "+n+" items repriced.":"")+(miss.length?" Please check these by hand, the catalogue has no price for "+u.guests+" guests: "+miss.join("; ")+".":""))},
   "i-add":async id=>{const it=itinById(id),p=D.products.find(x=>x.id===$("ai-p").value);if(!p)return;const d=$("ai-d").value||null;S.lastP=p.id;S.lastD=d;
@@ -330,6 +335,81 @@ document.addEventListener("change",async e=>{const t=e.target;
     if(up.error){S.note="The photo could not be uploaded: "+up.error.message;return render()}
     const url=sb.storage.from("product-photos").getPublicUrl(path).data.publicUrl;
     if(await run(sb.from("product_photo").insert({product_id:p.id,url,storage_path:path,sort_order:(p.product_photo||[]).length,added_by:me.id}))){await load();S.note="Photo added to "+p.name+".";render()}}});
+
+/* ---------- Team spaces: Operations and Products ---------- */
+const SPACES={ops:["Operations",[["dash","Dashboard"],["files","Pipeline"],["all","All files"],["services","Services"],["day","Per day"]]],
+  prod:["Products",[["menu","Menu of tours"],["hotellist","Hotel list"],["samples","Sample itineraries"],["products","Prices and margins"],["costs","Cost blocks"],["suppliers","Suppliers"],["seasons","Seasons"],["rules","Rules"],["review","To review"]]]};
+const spaceOf=v=>["file","itin","view"].includes(v)?(itinById(S.id)?.is_sample?"prod":"ops"):SPACES.prod[1].some(x=>x[0]===v)||v==="hotels"?"prod":"ops";
+const subOf=v=>v==="file"?"files":["itin","view"].includes(v)?(itinById(S.id)?.is_sample?"samples":"files"):v==="hotels"?"hotellist":v;
+const navHtml=v=>{const sp=spaceOf(v),sub=subOf(v);return`<div class="spaces">${Object.entries(SPACES).map(([k,[l,t]])=>`<a href="#${t[0][0]}" class="${k===sp?"on":""}">${l}</a>`).join("")}</div><nav>${SPACES[sp][1].map(([k,l])=>`<a href="#${k}" class="${k===sub?"on":""}">${l}</a>`).join("")}</nav>`};
+const plus=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return iso(x)};
+const CLOSED=["FINALIZED","LOST"],TODO=["TO DO","NEEDS FIXING","NEED TKTs","GUIDE ON HOLD ONLY"];
+const BSTAT=["TO DO","NEEDS FIXING","GUIDE ON HOLD ONLY","BKD - HUNT FOLIO","NEED TKTs","BKD + 📆","BKD - NEED CONTACTS","BKD + PREPAID","BOOKED","RECONFIRMED","DONE","Booked by the travel agent","Cancelled","No show","Archived"];
+const STABS=[["","All"],["transfer","Transfers"],["tour","Tours"],["ticket","Tickets"],["lodging","Hotels"],["restaurant","Restaurants"],["rail","Rail"],["other","Other"]];
+const services=()=>D.itins.filter(i=>!i.is_sample&&i.status==="confirmed").flatMap(i=>{const f=fileById(i.file_id);return f&&f.status!=="LOST"?i.itinerary_item.filter(x=>!x.optional).map(x=>({...x,it:i,file:f})):[]})
+  .sort((a,b)=>(a.service_date||"9").localeCompare(b.service_date||"9")||(a.start_time||"99").localeCompare(b.start_time||"99"));
+const bchip=s=>`<span class="chip ${TODO.includes(s)||s==="BKD - HUNT FOLIO"?"bad":["Cancelled","No show","Archived"].includes(s)?"warn":"ok"}">${esc(s)}</span>`;
+const frow=f=>`<tr><td><a href="#file/${f.id}"><b>${esc(f.name)}</b></a></td><td><span class="chip warn">${esc(f.status)}</span></td><td>${f.travel_start?fdate(f.travel_start):""}${f.travel_end?" to "+fdate(f.travel_end):""}</td><td>${f.guests||""}</td><td>${esc(D.users.find(u=>u.id===f.owner_id)?.full_name.split(" ")[0]||"")}</td></tr>`;
+const srow=(x,edit)=>`<tr><td>${x.service_date?fdate(x.service_date):'<span class="mute">no date</span>'}</td><td>${hm(x.start_time)}${x.end_time?" to "+hm(x.end_time):""}</td><td><a href="#file/${x.file.id}">${esc(x.file.name)}</a></td><td><b>${esc(x.title)}</b>${x.pickup?`<div class="small mute">Pick up: ${esc(x.pickup)}</div>`:""}</td><td class="small">${esc(x.kind)}</td><td>${x.it.guests}</td><td class="small">${esc(x.provider||"")}${x.confirmation_number?"<br>"+esc(x.confirmation_number):""}</td><td>${edit?`<select data-it="${x.id}" data-k="booking_status">${BSTAT.map(s=>opt(s,x.booking_status)).join("")}</select>`:bchip(x.booking_status)}</td></tr>`;
+const SHEAD=["Date","Time","File","Service","Type","Pax","Provider and confirmation","Booking status"];
+
+function vDash(){const t=today(),open=D.files.filter(f=>!CLOSED.includes(f.status)),sv=services(),up=sv.filter(x=>x.service_date&&x.service_date>=t);
+  const arr=open.filter(f=>f.travel_start&&f.travel_start>=t&&f.travel_start<=plus(t,14)),inT=open.filter(f=>f.travel_start&&f.travel_start<=t&&(f.travel_end||f.travel_start)>=t);
+  const toBook=up.filter(x=>x.service_date<=plus(t,30)&&TODO.includes(x.booking_status)),soon=up.filter(x=>x.service_date<=plus(t,1));
+  const low=D.itins.filter(i=>!i.is_sample&&i.status!=="archived"&&fileById(i.file_id)&&!CLOSED.includes(fileById(i.file_id).status)).map(i=>[i,totals(i)]).filter(([i,x])=>x.n&&x.m<25);
+  const st=(n,l,h)=>`<a class="stat" href="#${h}" style="text-decoration:none;color:inherit"><b>${n}</b><span class="mute small">${l}</span></a>`;
+  return`<div class="stats">${st(open.length,"open files","all")}${st(open.filter(f=>f.status==="TO QUOTE").length,"to quote","files")}${st(open.filter(f=>f.status==="TO FOLLOW-UP").length,"to follow up","files")}${st(arr.length,"arriving in 14 days","all")}${st(inT.length,"in travel today","all")}${st(toBook.length,"services to book, 30 days","services")}${st(low.length,"quotes below 25%","all")}</div>
+  <h2>Today and tomorrow</h2>${soon.length?tbl(SHEAD,soon.map(x=>srow(x))):'<p class="mute">No services today or tomorrow.</p>'}
+  <h2 style="margin-top:20px">Arriving in the next 14 days</h2>${arr.length?tbl(["File","Status","Travel","Pax","Owner"],arr.map(frow)):'<p class="mute">No arrivals in the next 14 days.</p>'}
+  <h2 style="margin-top:20px">Services still to book, next 30 days</h2>${toBook.length?tbl(SHEAD,toBook.map(x=>srow(x,true))):'<p class="mute">Nothing waiting to be booked.</p>'}
+  ${low.length?`<h2 style="margin-top:20px">Quotes below 25% margin on services</h2>`+tbl(["File","Itinerary","Grand total","Margin"],low.map(([i,x])=>`<tr><td>${esc(fileById(i.file_id).name)}</td><td><a href="#itin/${i.id}">${esc(i.name)}</a></td><td class="num">${eur(x.sell)}</td><td class="num">${mchip(x)}</td></tr>`)):""}
+  <p class="small mute" style="margin-top:16px">Services come from the itinerary marked confirmed in each file. Optional items and lost files are left out.</p>`}
+
+function vAll(){const q=S.q.toLowerCase(),l=D.files.filter(f=>(S.closed||!CLOSED.includes(f.status))&&(!S.fst||f.status===S.fst)&&(!q||f.name.toLowerCase().includes(q)||(f.travellers||"").toLowerCase().includes(q)));
+  return`<div class="bar"><input id="q" placeholder="Search a file or traveller" value="${esc(S.q)}"><select id="fst">${opt("",S.fst,"All statuses")}${STATUSES.map(s=>opt(s,S.fst)).join("")}</select><button data-act="closed">${S.closed?"Hide":"Show"} finalized and lost</button><button class="pri" data-act="nf-go">New file</button></div>
+  ${l.length?tbl(["File","Status","Travel","Pax","Market","Owner","Payment","Itineraries","Confirmed total"],l.map(f=>{const its=D.itins.filter(i=>i.file_id===f.id),c=its.find(i=>i.status==="confirmed");
+    return`<tr><td><a href="#file/${f.id}"><b>${esc(f.name)}</b></a>${f.travellers?`<div class="small mute">${esc(f.travellers)}</div>`:""}</td><td><span class="chip warn">${esc(f.status)}</span></td><td>${f.travel_start?fdate(f.travel_start):""}${f.travel_end?"<br>"+fdate(f.travel_end):""}</td><td>${f.guests||""}</td><td class="small">${esc(f.market||"")}</td><td class="small">${esc(D.users.find(u=>u.id===f.owner_id)?.full_name.split(" ")[0]||"")}</td><td class="small">${esc(f.payment_status||"")}</td><td>${its.length}</td><td class="num">${c?eur(totals(c).sell):""}</td></tr>`})):'<p class="mute">No files match.</p>'}`}
+
+function vServices(){const t=today(),l=services().filter(x=>(S.past||!x.service_date||x.service_date>=t)&&(!S.sk||(S.sk==="other"?["other","flight","info"].includes(x.kind):x.kind===S.sk)));
+  return`<div class="bar">${STABS.map(([k,n])=>`<button data-act="sk" data-id="${k}" class="${S.sk===k?"pri":""}">${n}</button>`).join("")}<button data-act="past">${S.past?"Upcoming only":"Include past services"}</button></div>
+  <p class="intro">Every service of the confirmed itineraries, across all files. Change the booking status here as you book and reconfirm.</p>${l.length?tbl(SHEAD,l.map(x=>srow(x,true))):'<p class="mute">No services to show. Services appear when an itinerary in a file is marked confirmed.</p>'}`}
+
+function vDay(){const t=today(),l=services().filter(x=>x.service_date&&x.service_date>=(S.dfrom||t)),days=[...new Set(l.map(x=>x.service_date))].slice(0,21);
+  return`<div class="bar"><label class="small mute">From <input type="date" id="dfrom" value="${esc(S.dfrom||t)}"></label></div>`+(days.length?days.map(d=>`<h2 style="margin-top:18px">${ldate(d)}${d===t?' <span class="chip ok">today</span>':""}</h2>`+tbl(["Time","File","Service","Type","Pax","Provider and confirmation","Booking status"],l.filter(x=>x.service_date===d).map(x=>srow(x,true).replace(/^<tr><td>.*?<\/td>/,"<tr>")))).join(""):'<p class="mute">No services from this date. Services appear when an itinerary in a file is marked confirmed.</p>')}
+
+function vMenu(){const q=S.q.toLowerCase(),l=D.products.filter(p=>(!S.fc||p.country===S.fc)&&(!q||p.name.toLowerCase().includes(q))),ctr=[...new Set(D.products.map(p=>p.country))];
+  let h=`<div class="bar"><input id="q" placeholder="Search a tour or service" value="${esc(S.q)}"><select id="fc"><option value="">All countries</option>${ctr.map(c=>`<option${c===S.fc?" selected":""}>${esc(c)}</option>`).join("")}</select></div><p class="intro">The menu is built from the product catalogue. Add photos and descriptions under Prices and margins; they appear here and in the client view.</p>`;
+  [...new Set(l.map(p=>p.country+" · "+p.segment))].forEach(g=>{h+=`<h2 style="margin-top:18px">${esc(g)}</h2><div class="menu">`+l.filter(p=>p.country+" · "+p.segment===g).map(p=>{const rs=rows(p),r=rs[0],ph=(p.product_photo||[]).slice().sort((a,b)=>a.sort_order-b.sort_order)[0];
+    return`<div class="mcard">${ph?`<img src="${esc(ph.url)}" alt="">`:'<div class="noimg">photo to add</div>'}<div class="mb"><b>${esc(p.name)}</b><p class="small">${p.description?esc(p.description):'<span class="mute">Description to add.</span>'}</p>${r?`<div class="small mute">From ${eur(Number(r.nett))} NETT · ${eur(r.gross_set?Number(r.gross_set):ru(Number(r.nett)/0.9))} GROSS (${esc(r.guests)}${["per person","per hour"].includes(r.guests)?"":" guests"})</div>`:""}</div></div>`}).join("")+`</div>`});
+  return h}
+
+function vHotelList(){const q=S.q.toLowerCase(),l=D.hotels.filter(x=>!q||x.name.toLowerCase().includes(q)||(x.city||"").toLowerCase().includes(q));
+  return`<div class="bar"><input id="q" placeholder="Search a hotel or city" value="${esc(S.q)}"></div>${me.role==="admin"?`<div class="card pad" style="margin-bottom:12px"><b>Add a hotel</b><div class="bar" style="margin:8px 0 0"><input id="h-n" placeholder="Hotel name"><input id="h-c" placeholder="City"><select id="h-k">${["Netherlands","Belgium","Luxembourg","Iceland","Denmark","Norway","Sweden","Finland"].map(c=>opt(c,"Netherlands")).join("")}</select><button class="pri" data-act="h-add">Add</button></div></div>`:""}
+  ${tbl(["Hotel","City","Country","Rate type","Commission to Sapiens","Notes"],l.map(x=>{const ds=D.deals.filter(d=>d.hotel?.name===x.name);return`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.city||"")}</td><td>${esc(x.country||"")}</td><td class="small">${ds.map(d=>esc(d.rate_type)).join("<br>")||'<span class="mute">no deal recorded</span>'}</td><td class="small">${ds.map(d=>d.commission_pct!=null?Number(d.commission_pct)+"%":"net rate").join("<br>")}</td><td class="small mute">${ds.map(d=>esc(d.notes||"")).join("<br>")}</td></tr>`}))}
+  ${D.deals.filter(d=>!d.hotel).length?`<p class="small mute" style="margin-top:10px">Programme wide deals: ${D.deals.filter(d=>!d.hotel).map(d=>esc(d.rate_type)+(d.commission_pct!=null?" "+Number(d.commission_pct)+"%":"")+(d.notes?" ("+esc(d.notes)+")":"")).join("; ")}.</p>`:""}`}
+
+function vSamples(){const l=D.itins.filter(i=>i.is_sample);
+  return`<p class="intro">A sample itinerary is a ready made programme built from catalogue products. Inside a file, choose "Start from a sample" to copy one in: the dates move to the file's travel dates and the prices are recalculated for its number of guests.</p><p><button class="pri" data-act="s-new">New sample itinerary</button></p>
+  ${l.length?tbl(["Sample itinerary","Days","Items","Guests priced","Grand total","Margin",""],l.map(i=>{const t=totals(i);return`<tr><td><a href="#itin/${i.id}"><b>${esc(i.name)}</b></a></td><td>${new Set(i.itinerary_item.map(x=>x.service_date||"")).size}</td><td>${i.itinerary_item.length}</td><td>${i.guests}</td><td class="num">${eur(t.sell)}</td><td class="num">${mchip(t)}</td><td class="num"><a href="#itin/${i.id}">Open</a> · <a href="#view/${i.id}">Client view</a></td></tr>`})):'<p class="mute">No sample itineraries yet.</p>'}`}
+
+async function copyItin(src,head,shiftTo){const r=await run(sb.from("itinerary").insert({...head,created_by:me.id}).select().single());if(!r)return null;
+  const ds=src.itinerary_item.map(x=>x.service_date).filter(Boolean).sort(),d0=ds[0],off=shiftTo&&d0?Math.round((new Date(shiftTo+"T12:00:00")-new Date(d0+"T12:00:00"))/864e5):0;
+  const items=src.itinerary_item.map(({id,created_at,...x})=>{const d=x.service_date?plus(x.service_date,off):null,p=D.products.find(p=>p.id===x.product_id),o={...x,itinerary_id:r.id,service_date:d,booking_status:"TO DO",confirmation_number:null};
+    const pr=p&&priceItem(p,head.guests,d,head.quote_basis,Number(head.commission_pct),x.start_time);
+    if(pr){if(/^No catalogue price/.test(o.internal_notes||""))o.internal_notes=null;Object.assign(o,{guests_bracket:pr.bracket,unit_cost:pr.cost,unit_nett:pr.nett,season_pct:pr.season.pct,season_name:pr.season.name});if(pr.bracket==="per person")o.quantity=pr.qty;if(!x.price_overridden)o.unit_sell=pr.sell}
+    else if(p)o.internal_notes="No catalogue price for "+head.guests+" guests. Check the price by hand.";return o});
+  if(items.length&&!await run(sb.from("itinerary_item").insert(items)))return null;return r}
+Object.assign(ACT,{
+  "closed":()=>{S.closed=!S.closed;render()},"past":()=>{S.past=!S.past;render()},"sk":id=>{S.sk=id;render()},
+  "nf-go":()=>{S.nf=true;location.hash="files"},
+  "s-new":async()=>{const r=await run(sb.from("itinerary").insert({name:"New sample itinerary",is_sample:true,guests:2,created_by:me.id}).select().single());if(r){await loadFiles();location.hash="itin/"+r.id}},
+  "it-sample":async id=>{const it=itinById(id);if(await copyItin(it,{name:it.name+" (sample)",is_sample:true,guests:it.guests,quote_basis:it.quote_basis,commission_pct:it.commission_pct,intro:it.intro,not_included:it.not_included}))refresh("Saved as a sample itinerary. You will find it under Products, Sample itineraries.")},
+  "it-from":async id=>{const f=fileById(id),src=itinById($("fs-sel").value);if(!src)return;
+    const r=await copyItin(src,{file_id:id,name:src.name.replace(/ \(sample\)$/,""),guests:f.guests||src.guests,quote_basis:f.quote_basis,commission_pct:f.commission_pct,intro:src.intro,not_included:src.not_included},f.travel_start);
+    if(r){await loadFiles();location.hash="itin/"+r.id}},
+  "h-add":async()=>{const n=$("h-n").value.trim();if(!n){S.note="Please enter the hotel name.";return render()}
+    if(await run(sb.from("hotel").insert({name:n,city:$("h-c").value.trim()||null,country:$("h-k").value}))){await load();S.note=n+" added to the hotel list.";render()}}});
+document.addEventListener("change",e=>{const t=e.target;if(t.id==="fst"){S.fst=t.value;render()}else if(t.id==="dfrom"){S.dfrom=t.value;render()}});
 
 let lastUser;
 sb.auth.onAuthStateChange((ev,session)=>{const u=session?.user?.id||null;if(u===lastUser&&ev!=="INITIAL_SESSION")return;lastUser=u;setTimeout(()=>start(session),0)});
