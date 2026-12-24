@@ -109,6 +109,8 @@ tr.day td{background:var(--sand);font:300 13px/1.3 var(--futura);letter-spacing:
 .logo{height:70px;display:block;margin-left:-4px}.login .logo{height:84px;margin-bottom:6px}
 .lbox{height:120px;display:flex;align-items:center;justify-content:center;padding:18px;border-bottom:1px solid var(--rule);background:#fff}.lbox img{max-width:100%;max-height:84px;object-fit:contain}
 .clogo{max-height:72px;max-width:260px;object-fit:contain;display:block;margin:0 0 30px}
+.msel .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.msel .chip{font-size:13px;padding:3px 10px;text-transform:none;letter-spacing:0}.msel .chip a{text-decoration:none;margin-left:4px}.msel select{max-width:none}.grid .msel{grid-column:span 2}@media (max-width:640px){.grid .msel{grid-column:1/-1}}
+.cmt{border-top:1px solid var(--rule);padding:10px 0}td input:not(.c):not(.s):not([type=checkbox]),td select{width:100%;min-width:90px}
 </style>
 </head>
 <body>
@@ -125,7 +127,7 @@ const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Stri
 const today=()=>iso(new Date());
 const GORDER=["1–2","3–4","5–6","7–8","9–10","per person","per hour"];
 const VIEWS=[["files","Files"],["products","Products"],["costs","Cost blocks"],["suppliers","Suppliers"],["seasons","Seasons"],["hotels","Hotel deals"],["rules","Rules"],["review","To review"]];
-let me=null,D=null,S={closed:false,past:false,sk:"",fst:"",dfrom:"",nf:false,det:null,id:null,lastP:null,lastD:null,q:"",fc:"",fs:"",open:null,mode:"plan",hist:null,note:""};
+let me=null,D=null,S={log:null,closed:false,past:false,sk:"",fst:"",dfrom:"",nf:false,det:null,id:null,lastP:null,lastD:null,q:"",fc:"",fs:"",open:null,mode:"plan",hist:null,note:""};
 
 function currentRate(b){const t=today();
   const ok=(b.cost_rate||[]).filter(r=>r.valid_from<=t&&(!r.valid_to||r.valid_to>=t)).sort((a,c)=>c.valid_from.localeCompare(a.valid_from));
@@ -189,11 +191,11 @@ async function load(){
     sb.from("hotel_deal").select("rate_type,commission_pct,notes,hotel:hotel_id(name,city)"),
     sb.from("pricing_rule").select("key,label,value").order("label"),
     sb.from("supplier").select("id,name,base_city").order("name"),
-    sb.from("app_user").select("id,full_name").eq("active",true).order("full_name"),
+    sb.from("app_user").select("id,full_name,email").eq("active",true).order("full_name"),
     sb.from("hotel").select("id,name,city,country").order("name"),
     sb.from("agency").select("id,name,kind,host_agency,website,agency_logo(url)").order("name")]);
   const err=q.find(x=>x.error);if(err)throw err.error;
-  const keep=D?{files:D.files,itins:D.itins}:null;
+  const keep=D?{files:D.files,itins:D.itins,travellers:D.travellers,comments:D.comments}:null;
   D={agencies:q[8].data,hotels:q[7].data,users:q[6].data,blocks:q[0].data,products:q[1].data,seasons:q[2].data,deals:q[3].data,rules:q[4].data,suppliers:q[5].data};
   D.blockById=Object.fromEntries(D.blocks.map(b=>[b.id,b]));
   if(keep&&keep.files)Object.assign(D,keep);else await loadFiles();
@@ -231,18 +233,10 @@ document.addEventListener("click",e=>{const t=e.target;
 document.addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;render("q")}});
 document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="md"){S.mode=t.value;render()}else if(t.id==="fc"){S.fc=t.value;render()}else if(t.id==="fs"){S.fs=t.value;render()}});
-addEventListener("hashchange",()=>{if(me&&D){S.note="";render()}});
+addEventListener("hashchange",()=>{if(me&&D){S.note="";S.log=null;render()}});
 /* ---------- Files, itineraries and quote builder ---------- */
 const STATUSES=["TO QUOTE","QUOTED","TO FOLLOW-UP","PENDING PAYMENT","BOOK ESSENTIALS","BOOK FINAL ITEMS","TO RECONFIRM","TRAVEL DOCS SENT","RECONFIRMED","IN TRAVEL","SEND TRAVEL REPORT","FINALIZED","LOST"];
 const KINDS=["transfer","tour","ticket","lodging","restaurant","rail","flight","info","other"];
-const FIELDS=[["name","File name","text"],["status","Status","sel",STATUSES],["travel_start","Travel from","date"],["travel_end","Travel to","date"],["adults","Adults","num"],["children","Children","num"],["children_ages","Ages of the children","text"],["travellers","Name of travellers","text"],
- ["agency_id","Agency (sets the logo on the client view)","agency"],["host_agency_id","Host agency (logo used when the agency has none)","agency"],["market","Market","sel",["","B2B FIT","B2B Group","Tour Operator FIT","Tour Operator GROUP","Agent","Company","B2C","Press","COMP"]],["consortium","Consortium","list"],["language","Language","sel",["","EN","PT","ES","FR","IT","AR"]],
- ["quote_basis","Quote basis","sel",["gross","net"]],["commission_pct","Commission %","num"],["commission_agreement","Commission agreement","text"],["advisor_email","Advisor email","text"],["client_phone","Client's phone","text"],
- ["countries","Destinations (country)","list"],["cities","Destination (city)","list"],["hotels","Hotels","list"],["payment_status","Payment status","sel",["","Pending Payment","20% Deposit Paid","Balance Due","Fully Paid","Payment at Hotel","Pending Payment Incidentals"]],
- ["owner_id","Owner","owner"],["first_call_on","First call","date"],["confirmed_on","Confirmed on","date"],["confirmed_value","Confirmed value (NETT)","num"],["lost_on","Lost on","date"],
- ["lost_reason","Lost reason","sel",["","Price","Dates not available","Lost to another DMC","Client cancelled","No reply / went cold","Changed destination","Other"]],
- ["email_thread_url","Email thread","text"],["axus_url","Axus link","text"],["travel_document_url","Travel document","text"],["moneybird_project_id","Moneybird project ID","text"],
- ["intro_restrictions","Intro and restrictions (300 characters)","area"],["arrival_details","Arrival details","area"],["departure_details","Departure details","area"]];
 const DETAILS=[["location","Location"],["pickup","Pick up"],["dropoff","Drop off"],["end_time","End time","time"],["provider","Provider"],["confirmation_number","Confirmation number"],["description","Description for the client","area"],["internal_notes","Internal notes","area"]];
 const fdate=d=>d?new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";
 const ldate=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
@@ -268,8 +262,8 @@ function totals(it){const L=(it.itinerary_item||[]).filter(x=>!x.optional),k=it.
   return{cost,sell,rev,comm:sell-rev,m,mAll:rev?(rev-cost)/rev*100:0,n:Sv.length,hotels:L.length-Sv.length,cls:!Sv.length?"warn":m>=30?"ok":m>=25?"warn":"bad"}}
 const mchip=t=>t.n||t.hotels?`<span class="chip ${t.cls}">${t.m.toFixed(1)}%</span>`:'<span class="mute small">no items</span>';
 async function loadFiles(){
-  const q=await Promise.all([sb.from("file").select("*").order("travel_start",{ascending:true,nullsFirst:false}),sb.from("itinerary").select("*,itinerary_item(*)").order("created_at")]);
-  const err=q.find(x=>x.error);if(err)throw err.error;D.files=q[0].data;D.itins=q[1].data;
+  const q=await Promise.all([sb.from("file").select("*").order("travel_start",{ascending:true,nullsFirst:false}),sb.from("itinerary").select("*,itinerary_item(*)").order("created_at"),sb.from("traveller").select("*"),sb.from("file_comment").select("*").order("created_at")]);
+  const err=q.find(x=>x.error);if(err)throw err.error;D.files=q[0].data;D.itins=q[1].data;D.travellers=q[2].data;D.comments=q[3].data;
   D.itins.forEach(i=>i.itinerary_item.sort((a,b)=>(a.service_date||"9").localeCompare(b.service_date||"9")||(a.start_time||"99").localeCompare(b.start_time||"99")||a.sort_order-b.sort_order))}
 async function run(p){const {data,error}=await p;if(error){S.note="The change could not be saved: "+error.message;render();return null}return data??true}
 async function refresh(note){try{await loadFiles()}catch(e){S.note="The data could not be reloaded: "+e.message}if(note!==undefined)S.note=note;render()}
@@ -277,32 +271,76 @@ async function refresh(note){try{await loadFiles()}catch(e){S.note="The data cou
 function vFiles(){
   const q=S.q.toLowerCase(),list=D.files.filter(f=>!q||f.name.toLowerCase().includes(q)||(f.travellers||"").toLowerCase().includes(q));
   let h=`<div class="bar"><input id="q" placeholder="Search a file or traveller" value="${esc(S.q)}"><button class="pri" data-act="nf-toggle">New file</button></div>`;
-  if(S.nf)h+=`<div class="card pad"><h2>New file</h2><p class="intro">The same fields as a file card. Leave the file name empty and it is built in the house format: travel date, agency, host agency, client.</p><div class="grid">${FIELDS.filter(x=>NEWF.includes(x[0])).sort((x,y)=>NEWF.indexOf(x[0])-NEWF.indexOf(y[0])).map(x=>fld({quote_basis:"gross",commission_pct:10,adults:2,children:0,owner_id:me.id,language:"EN"},...x)).join("")}<label class="wide">File name (optional)<input data-f="name" data-t="text" placeholder="Built automatically when left empty"></label></div><p><button class="pri" data-act="nf-create">Create file</button> <button data-act="nf-toggle">Cancel</button></p></div>`;
+  if(S.nf)h+=`<div class="card pad"><h2>New file</h2><p class="intro">The file name is built by the system: travel date, agency, host agency, client last names. Travellers with their names and birth dates are added on the file once it exists.</p><div class="grid">${FIELDS.filter(x=>NEWF.includes(x[0])).map(x=>fld({quote_basis:"gross",commission_pct:10,adults:2,children:0,owner_id:me.id,language:"EN",status:"TO QUOTE"},...x)).join("")}</div><p><button class="pri" data-act="nf-create">Create file</button> <button data-act="nf-toggle">Cancel</button></p></div>`;
   if(!D.files.length&&!S.nf)return h+`<p class="mute">No files yet. Press New file to create the first one.</p>`;
   h+=`<div class="board">`+STATUSES.map(s=>{const l=list.filter(f=>f.status===s);if(!l.length&&["FINALIZED","LOST","SEND TRAVEL REPORT","IN TRAVEL"].includes(s))return"";
     return`<div class="col"><div class="colh">${esc(s)} <span class="mute">${l.length}</span></div>${l.map(f=>{const its=D.itins.filter(i=>i.file_id===f.id),o=D.users.find(u=>u.id===f.owner_id);
       return`<a class="fcard" href="#file/${f.id}"><b>${esc(f.name)}</b><div class="small mute">${f.travel_start?fdate(f.travel_start):"dates to add"}${pax(f)?" · "+esc(pax(f)):""}</div><div class="small mute">${its.length} itinerar${its.length===1?"y":"ies"}${o?" · "+esc(o.full_name.split(" ")[0]):""}</div></a>`}).join("")}</div>`}).join("")+`</div>`;
   return h}
 
-function fld(f,k,label,type,opts){const v=f[k],a=`data-f="${k}" data-t="${type}"`;
-  if(type==="sel")return`<label>${label}<select ${a}>${opts.map(o=>opt(o,v,o||"not set")).join("")}</select></label>`;
-  if(type==="agency"){const hk=k==="host_agency_id",l=D.agencies.filter(u=>hk?u.kind==="host":true);return`<label>${label}<select ${a}>${opt("",v,"not set")}${l.map(u=>opt(u.id,v,u.name+(u.kind==="host"&&!hk?" (host)":""))).join("")}</select></label>`}
-  if(type==="owner")return`<label>${label}<select ${a}>${opt("",v,"not set")}${D.users.map(u=>opt(u.id,v,u.full_name)).join("")}</select></label>`;
-  if(type==="area")return`<label class="wide">${label}<textarea ${a} rows="2"${k==="intro_restrictions"?' maxlength="300"':""}>${esc(v)}</textarea></label>`;
-  if(type==="list")return`<label>${label}<input ${a} value="${esc((v||[]).join(", "))}" placeholder="separate with commas"></label>`;
-  return`<label>${label}<input ${a} type="${type==="num"?"number":type}" ${type==="num"?'step="any"':""} value="${esc(v)}"></label>`}
+const COUNTRIES=["Netherlands","Belgium","Luxembourg","Iceland","Denmark","Norway","Sweden","Finland","Germany","France","England","Scotland","Spain","Italy","Portugal","Greece","Czech Republic","Japan","Brazil","Chile","South Africa","Kenya","India"];
+const CITIES=["Amsterdam (AMS)","Hague","Rotterdam","Utrecht","Haarlem","Maastricht","Zwolle","Apeldoorn","Otterlo","Eindhoven","Gouda","Tilburg","Zandvoort","Efteling","Brussels (BRU)","Bruges","Antwerp","Ghent","Bastogne","Spa","Luxembourg (LUX)","Reykjavik (REK)","Akureyri","Blue Lagoon","Copenhagen (CPH)","Oslo (OSL)","Bergen (BGO)","Tromsø (TOS)","Stockholm (ARN)","Helsinki (HEL)","Rovaniemi (RVN)","Ibiza"];
+const CONSORTIA=["Virtuoso","Signature Travel Network","Serandipians","Ensemble","Travel Leaders","Internova Travel Group","Takumanians"];
+// Fields a person fills in when working a file. g:"gross" means shown only when the quote basis is GROSS.
+const FIELDS=[["status","Status","sel",STATUSES],["travel_start","Travel from","date"],["travel_end","Travel to","date"],
+ ["agency_id","Agency","agency"],["host_agency_id","Host agency","agency"],["travellers","Client last names","text"],
+ ["adults","Adults","num"],["children","Children","num"],["children_ages","Ages of the children","text"],
+ ["market","Market","sel",["","B2B FIT","B2B Group","Tour Operator FIT","Tour Operator GROUP","Agent","Company","B2C","Press","COMP"]],["consortium","Consortium","msel",()=>CONSORTIA],["language","Language","sel",["","EN","PT","ES","FR","IT","AR"]],
+ ["quote_basis","Quote basis","sel",["gross","net"]],["commission_pct","Commission %","num",null,"gross"],["commission_agreement","Commission agreement","text",null,"gross"],
+ ["countries","Destinations (country)","msel",()=>COUNTRIES],["cities","Destination (city)","msel",()=>CITIES],["hotels","Hotels","msel",()=>D.hotels.map(h=>h.name+(h.city&&!h.name.includes(h.city)?" - "+h.city:""))],
+ ["advisor_email","Advisor email","text"],["client_phone","Client's phone","text"],["owner_id","Owner","owner"],
+ ["email_thread_url","Email thread","text"],["axus_url","Axus link","text"],["travel_document_url","Travel document","text"],
+ ["lost_reason","Lost reason","sel",["","Price","Dates not available","Lost to another DMC","Client cancelled","No reply / went cold","Changed destination","Other"],"lost"],
+ ["intro_restrictions","Intro and restrictions (300 characters)","area"],["arrival_details","Arrival details","area"],["departure_details","Departure details","area"]];
+// Fields the system keeps or that serve reporting. Shown to admins only, below the working fields.
+const SYSF=[["name","File name (built by the system)"],["guests","Number of persons"],["first_call_on","First call","date"],["confirmed_on","Confirmed on","date"],["confirmed_value","Confirmed value (NETT)","num"],["lost_on","Lost on","date"],["finalized_on","Finalized on","date"],
+ ["payment_status","Payment status","sel",["","Pending Payment","20% Deposit Paid","Balance Due","Fully Paid","Payment at Hotel","Pending Payment Incidentals"]],["moneybird_project_id","Moneybird project ID","text"]];
+const LABEL=Object.fromEntries([...FIELDS,...SYSF,["unit_sell","Unit price"],["unit_cost","Unit cost"],["quantity","Quantity"],["booking_status","Booking status"],["service_date","Date"],["start_time","Start time"],["end_time","End time"],["title","Title"],["optional","Optional"],["provider","Provider"],["confirmation_number","Confirmation number"],["pickup","Pick up"],["dropoff","Drop off"],["location","Location"],["description","Description"],["internal_notes","Internal notes"],["first_name","First name"],["last_name","Last name"],["date_of_birth","Date of birth"],["gender","Gender"],["is_child","Child"],["kind","Type"],["quote_basis","Quote basis"]].map(x=>[x[0],x[1].replace(/ \(.*\)$/,"")]));
+const NEWF=["travel_start","travel_end","agency_id","host_agency_id","travellers","adults","children","children_ages","market","consortium","language","quote_basis","commission_pct","commission_agreement","countries","cities","hotels","advisor_email","client_phone","owner_id","email_thread_url","intro_restrictions","arrival_details","departure_details"];
+const trOf=id=>D.travellers.filter(t=>t.file_id===id).sort((a,b)=>a.sort_order-b.sort_order||a.created_at.localeCompare(b.created_at));
+const ageOn=(dob,d)=>{const a=new Date(dob+"T12:00:00"),b=new Date((d||today())+"T12:00:00");let y=b.getFullYear()-a.getFullYear();if(b.getMonth()<a.getMonth()||(b.getMonth()===a.getMonth()&&b.getDate()<a.getDate()))y--;return y};
+const isChild=(t,f)=>t.date_of_birth?ageOn(t.date_of_birth,f.travel_start)<18:!!t.is_child;
+function lastNames(list,fallback){const l=[...new Set(list.map(t=>(t.last_name||"").trim()).filter(Boolean))];return l.length?l.join(" "):(fallback||"").trim()}
+function buildName(f,list){const ag=D.agencies.find(a=>a.id===f.agency_id),ho=D.agencies.find(a=>a.id===f.host_agency_id);
+  const parts=[ag?.name,ho?.name,lastNames(list||[],f.travellers)].filter(Boolean).join(" / ");return(f.travel_start?f.travel_start.replaceAll("-","."):"Date to add")+" - "+(parts||"Client to add")}
+async function syncParty(fileId){const f=fileById(fileId),l=trOf(fileId);if(!f)return;const u={name:buildName(f,l),updated_at:new Date().toISOString()};
+  if(l.length){const kids=l.filter(t=>isChild(t,f));Object.assign(u,{adults:l.length-kids.length,children:kids.length,guests:l.length,travellers:lastNames(l,f.travellers),
+    children_ages:kids.map(t=>t.date_of_birth?ageOn(t.date_of_birth,f.travel_start):"age to add").join(", ")||null})}
+  await run(sb.from("file").update(u).eq("id",fileId))}
+function fld(f,k,label,type,opts,cond){const v=f[k],a=`data-f="${k}" data-t="${type}"`,hide=(cond==="gross"&&f.quote_basis==="net")||(cond==="lost"&&f.status!=="LOST"),w=`${cond?` data-cond="${cond}"`:""}${hide?' style="display:none"':""}`;
+  if(type==="sel")return`<label${w}>${label}<select ${a}>${opts.map(o=>opt(o,v,o||"not set")).join("")}</select></label>`;
+  if(type==="agency"){const hk=k==="host_agency_id",l=D.agencies.filter(u=>hk?u.kind==="host":true);return`<label${w}>${label}<select ${a}>${opt("",v,"not set")}${l.map(u=>opt(u.id,v,u.name+(u.kind==="host"&&!hk?" (host)":""))).join("")}</select></label>`}
+  if(type==="owner")return`<label${w}>${label}<select ${a}>${opt("",v,"not set")}${D.users.map(u=>opt(u.id,v,u.full_name)).join("")}</select></label>`;
+  if(type==="area")return`<label class="wide"${w}>${label}<textarea ${a} rows="2"${k==="intro_restrictions"?' maxlength="300"':""}>${esc(v)}</textarea></label>`;
+  if(type==="msel"){const vals=v||[],all=[...new Set([...opts(),...vals])];return`<label class="msel"${w}>${label}<input type="hidden" ${a} data-t="mlist" value="${esc(vals.join("|"))}"><span class="chips">${vals.map(x=>`<span class="chip ok" data-chip="${esc(x)}">${esc(x)} <a href="#" data-act="ms-del" data-id="${esc(x)}">×</a></span>`).join("")}</span><select data-ms="${k}"><option value="">Add from the list</option>${all.filter(x=>!vals.includes(x)).map(x=>`<option>${esc(x)}</option>`).join("")}${k==="hotels"?'<option value="__new">Another hotel, not on the list</option>':""}</select></label>`}
+  return`<label${w}>${label}<input ${a} type="${type==="num"?"number":type}" ${type==="num"?'step="any"':""} value="${esc(v)}"></label>`}
+const who=e=>D.users.find(u=>u.email&&u.email.toLowerCase()===String(e).toLowerCase())?.full_name||e;
+const when=t=>new Date(t).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+function showVal(k,v){if(v==null||v==="")return"empty";if(k==="agency_id"||k==="host_agency_id")return D.agencies.find(a=>a.id===v)?.name||"agency";if(k==="owner_id")return D.users.find(u=>u.id===v)?.full_name||"user";if(Array.isArray(v))return v.join(", ")||"empty";if(v===true)return"yes";if(v===false)return"no";return String(v)}
+function histHtml(rows){if(!rows)return'<p class="mute small">Loading the history.</p>';if(!rows.length)return'<p class="mute small">No changes recorded yet.</p>';
+  const T={file:"File",itinerary:"Itinerary",itinerary_item:"Service",traveller:"Traveller"};
+  return tbl(["When","Who","What","Change"],rows.map(r=>{const c=r.changes||{};const txt=c.created!==undefined?`added${c.created?": "+esc(c.created):""}`:c.removed!==undefined?`removed${c.removed?": "+esc(c.removed):""}`:Object.entries(c).filter(([k])=>LABEL[k]).map(([k,[o,n]])=>`<b>${esc(LABEL[k])}</b>: ${esc(showVal(k,o))} → ${esc(showVal(k,n))}`).join("<br>");
+    return txt?`<tr><td class="small" style="white-space:nowrap">${when(r.changed_at)}</td><td class="small">${esc(who(r.changed_by))}</td><td class="small">${T[r.table_name]||esc(r.table_name)}</td><td class="small">${txt}</td></tr>`:""}))}
 function vFile(){const f=fileById(S.id);if(!f)return`<p class="mute">This file was not found. <a href="#files">Back to files</a></p>`;
-  const its=D.itins.filter(i=>i.file_id===f.id);
-  return`<p class="small"><a href="#files">← All files</a></p><h2>${esc(f.name)}</h2><p class="intro">${f.travel_start?fdate(f.travel_start)+(f.travel_end?" to "+fdate(f.travel_end):""):"Travel dates to add"} · <span class="chip warn">${esc(f.status)}</span></p>
-  <h2 style="margin-top:18px">Itineraries</h2><p class="intro">Each itinerary is one option or version for this file, with its own items and prices.</p>
-  ${its.length?tbl(["Itinerary","Status","Guests","Items","Grand total","Margin",""],its.map(i=>{const t=totals(i);return`<tr><td><a href="#itin/${i.id}"><b>${esc(i.name)}</b></a></td><td>${esc(i.status)}</td><td>${i.guests}</td><td>${i.itinerary_item.length}</td><td class="num">${eur(t.sell)} <span class="mute small">${i.quote_basis.toUpperCase()}</span></td><td class="num">${mchip(t)}</td><td class="num"><a href="#itin/${i.id}">Open</a> · <a href="#view/${i.id}">Client view</a> · <a href="#" data-act="it-dup" data-id="${i.id}">Duplicate</a></td></tr>`})):'<p class="mute">No itinerary yet.</p>'}
+  const its=D.itins.filter(i=>i.file_id===f.id),trs=trOf(f.id),cms=D.comments.filter(c=>c.file_id===f.id&&!c.item_id),auto=trs.length>0;
+  const GEN=[["","not stated"],["female","Female"],["male","Male"],["other","Other"]];
+  return`<p class="small"><a href="#files">← All files</a></p><h2>${esc(f.name)}</h2><p class="intro">${f.travel_start?fdate(f.travel_start)+(f.travel_end?" to "+fdate(f.travel_end):""):"Travel dates to add"} · ${esc(pax(f)||"party to add")} · <span class="chip warn">${esc(f.status)}</span></p>
+  <div class="card pad"><h2>File details</h2><div class="grid">${FIELDS.filter(x=>!(auto&&["adults","children","children_ages","travellers"].includes(x[0]))).map(x=>fld(f,...x)).join("")}</div>${auto?`<p class="small mute">Adults, children, ages and client last names come from the travellers list below.</p>`:""}<p><button class="pri" data-act="f-save" data-id="${f.id}">Save file details</button></p></div>
+  <div class="card pad" style="margin-top:14px"><h2>Travellers</h2><p class="intro">One line per person. The file counts adults and children from this list. A traveller under 18 on the first day of travel counts as a child.</p>
+  ${trs.length?tbl(["First name","Last name","Date of birth","Age at travel","Gender","Child, birth date not known",""],trs.map(t=>{const a=`data-tr="${t.id}"`;return`<tr><td><input ${a} data-k="first_name" value="${esc(t.first_name)}"></td><td><input ${a} data-k="last_name" value="${esc(t.last_name)}"></td><td><input ${a} data-k="date_of_birth" type="date" value="${esc(t.date_of_birth)}"></td><td>${t.date_of_birth?ageOn(t.date_of_birth,f.travel_start):""}</td><td><select ${a} data-k="gender">${GEN.map(([v,l])=>opt(v,t.gender||"",l)).join("")}</select></td><td>${t.date_of_birth?"":`<input ${a} data-k="is_child" type="checkbox"${t.is_child?" checked":""}>`}</td><td class="num small"><a href="#" data-act="tr-del" data-id="${t.id}">Remove</a></td></tr>`})):""}
+  <div class="bar" style="margin:10px 0 0"><input id="tr-f" placeholder="First name"><input id="tr-l" placeholder="Last name"><input id="tr-d" type="date" title="Date of birth"><select id="tr-g">${GEN.map(([v,l])=>opt(v,"",l==="not stated"?"Gender":l)).join("")}</select><button class="pri" data-act="tr-add" data-id="${f.id}">Add traveller</button></div></div>
+  <h2 style="margin-top:22px">Itineraries</h2><p class="intro">Each itinerary is one option or version for this file, with its own items and prices.</p>
+  ${its.length?tbl(["Itinerary","Status","Guests","Items","Grand total","Margin",""],its.map(i=>{const t=totals(i);return`<tr><td><a href="#itin/${i.id}"><b>${esc(i.name)}</b></a></td><td>${esc(i.status)}</td><td>${i.guests}</td><td>${i.itinerary_item.length}</td><td class="num">${eur(t.sell)} <span class="mute small">${i.quote_basis==="net"?"NETT":"GROSS"}</span></td><td class="num">${mchip(t)}</td><td class="num"><a href="#itin/${i.id}">Open</a> · <a href="#view/${i.id}">Client view</a> · <a href="#" data-act="it-dup" data-id="${i.id}">Duplicate</a></td></tr>`})):'<p class="mute">No itinerary yet.</p>'}
   <p><button class="pri" data-act="it-new" data-id="${f.id}">New itinerary</button>${D.itins.some(i=>i.is_sample)?` <span class="mute small">or start from a sample</span> <select id="fs-sel">${D.itins.filter(i=>i.is_sample).map(i=>opt(i.id,"",i.name)).join("")}</select> <button data-act="it-from" data-id="${f.id}">Start from a sample</button>`:""}</p>
-  <h2 style="margin-top:22px">File details</h2><div class="card pad"><div class="grid">${FIELDS.map(x=>fld(f,...x)).join("")}</div><p><button class="pri" data-act="f-save" data-id="${f.id}">Save file details</button></p></div>`}
+  <div class="card pad" style="margin-top:22px"><h2>Comments</h2>${cms.length?cms.map(c=>`<div class="cmt"><div class="small"><b>${esc(D.users.find(u=>u.id===c.author_id)?.full_name||"Team")}</b> <span class="mute">${when(c.created_at)}</span></div><div>${esc(c.body).replace(/\n/g,"<br>")}</div></div>`).join(""):'<p class="mute small">No comments yet.</p>'}
+  <textarea id="cm-b" rows="2" style="width:100%;margin-top:8px" placeholder="Add a note for the team"></textarea><p><button class="pri" data-act="cm-add" data-id="${f.id}">Add comment</button></p></div>
+  <div class="card pad" style="margin-top:14px"><h2>History</h2><p><button data-act="hist" data-id="file:${f.id}">${S.log?.key==="file:"+f.id?"Hide the history":"Show every change to this file and its services"}</button></p>${S.log?.key==="file:"+f.id?histHtml(S.log.rows):""}</div>
+  ${me.role==="admin"?`<div class="card pad" style="margin-top:14px"><h2>System and reporting fields</h2><p class="intro">Kept by the system or used for reports. Only admins see this block. The file name, number of persons, confirmed date and value, lost date and finalized date are filled automatically.</p><div class="grid">${SYSF.map(([k,l,t,o])=>t?fld(f,k,l,t,o).replace('data-f="','data-s="'):`<label>${l}<input value="${esc(f[k])}" disabled></label>`).join("")}</div><p><button data-act="sys-save" data-id="${f.id}">Save reporting fields</button></p></div>`:""}`}
 
 function vItin(){const it=itinById(S.id);if(!it)return`<p class="mute">This itinerary was not found. <a href="#files">Back to files</a></p>`;
   const f=fileById(it.file_id)||{},t=totals(it),L=it.itinerary_item,segs=[...new Set(D.products.map(p=>p.segment))];
   let h=`<p class="small">${it.is_sample?`<a href="#samples">← Sample itineraries</a> <span class="chip ok">sample</span>`:`<a href="#file/${f.id}">← ${esc(f.name)}</a>`}</p>
-  <div class="card pad"><div class="grid"><label>Itinerary name<input data-h="name" value="${esc(it.name)}"></label><label>Status<select data-h="status">${["draft","sent","confirmed","archived"].map(s=>opt(s,it.status)).join("")}</select></label><label>Guests<input data-h="guests" type="number" min="1" value="${it.guests}"></label><label>Quote basis<select data-h="quote_basis">${opt("gross",it.quote_basis,"GROSS, commission included")}${opt("net",it.quote_basis,"NETT, no commission")}</select></label><label>Commission %<input data-h="commission_pct" type="number" step="any" value="${Number(it.commission_pct)}"></label>
+  <div class="card pad"><div class="grid"><label>Itinerary name<input data-h="name" value="${esc(it.name)}"></label><label>Status<select data-h="status">${["draft","sent","confirmed","archived"].map(s=>opt(s,it.status)).join("")}</select></label><label>Guests<input data-h="guests" type="number" min="1" value="${it.guests}"></label><label>Quote basis<select data-h="quote_basis">${opt("gross",it.quote_basis,"GROSS, commission included")}${opt("net",it.quote_basis,"NETT, no commission")}</select></label><label data-cond="gross"${it.quote_basis==="net"?' style="display:none"':""}>Commission %<input data-h="commission_pct" type="number" step="any" value="${Number(it.commission_pct)}"></label>
   <label class="wide">Introduction for the client<textarea data-h="intro" rows="2">${esc(it.intro)}</textarea></label><label class="wide">Not included<textarea data-h="not_included" rows="2">${esc(it.not_included)}</textarea></label></div>
   <p><button class="pri" data-act="it-save" data-id="${it.id}">Save and reprice</button> <a href="#view/${it.id}">Client view</a>${it.is_sample?"":` · <a href="#" data-act="it-sample" data-id="${it.id}">Save as a sample</a>`} <span class="mute small">· Changing guests, basis or commission reprices every catalogue item. Prices typed by hand are kept.</span></p></div>
   <div class="stats" style="margin-top:14px"><div class="stat"><b>${eur(t.sell)}</b><span class="mute small">grand total ${it.quote_basis.toUpperCase()}</span></div>${it.quote_basis==="gross"?`<div class="stat"><b>${eur(t.comm)}</b><span class="mute small">advisor commission</span></div>`:""}<div class="stat"><b>${eur(t.rev)}</b><span class="mute small">Sapiens NETT</span></div><div class="stat"><b>${eur(t.cost)}</b><span class="mute small">cost</span></div><div class="stat"><b>${t.n?t.m.toFixed(1)+"%":"n/a"}</b><span class="mute small">margin on services </span><span class="chip ${t.cls}">${!t.n?"no services":t.cls==="ok"?"at or above 30% target":t.cls==="warn"?"below 30% target":"below 25%: approval by Fernanda or Erik"}</span></div>${t.hotels?`<div class="stat"><b>${t.mAll.toFixed(1)}%</b><span class="mute small">margin with hotels</span></div>`:""}</div>
@@ -313,7 +351,7 @@ function vItin(){const it=itinById(S.id);if(!it)return`<p class="mute">This itin
   L.forEach(x=>{const d=x.service_date||"";if(d!==last){last=d;body.push(`<tr class="day"><td colspan="9">${d?ldate(d):"No date"}</td></tr>`)}
     const q=Number(x.quantity),line=q*Number(x.unit_sell),rev=it.quote_basis==="gross"?line*(1-Number(it.commission_pct)/100):line,m=rev?(rev-q*Number(x.unit_cost))/rev*100:0,a=`data-it="${x.id}"`;
     body.push(`<tr><td><input ${a} data-k="service_date" type="date" value="${esc(x.service_date)}" class="s"><br><input ${a} data-k="start_time" type="time" value="${hm(x.start_time)}" class="s"></td><td><b>${esc(x.title)}</b><div class="small mute">${esc(x.kind)}${x.guests_bracket?" · "+esc(x.guests_bracket):""}${Number(x.season_pct)?` · <span class="chip warn">${esc(x.season_name)} +${Number(x.season_pct)}%</span>`:""}${x.price_overridden?' · <span class="chip warn">price set by hand</span>':""}${!x.product_id?" · outside catalogue":""}</div>${x.internal_notes?`<div class="small mute">${esc(x.internal_notes)}</div>`:""}</td><td><input ${a} data-k="quantity" type="number" step="any" value="${q}" class="c" style="width:60px"></td><td class="num">${eur(Number(x.unit_cost))}</td><td><input ${a} data-k="unit_sell" type="number" step="any" value="${Number(x.unit_sell)}" class="c"></td><td class="num"><b>${eur(line)}</b></td><td class="num">${line?`<span class="chip ${x.kind==="lodging"||m>=30?"ok":m>=25?"warn":"bad"}">${m.toFixed(0)}%</span>`:""}</td><td><label class="small"><input ${a} data-k="optional" type="checkbox"${x.optional?" checked":""}> optional</label></td><td class="num small"><a href="#" data-act="i-det" data-id="${x.id}">Details</a> · <a href="#" data-act="i-del" data-id="${x.id}">Remove</a></td></tr>`);
-    if(S.det===x.id)body.push(`<tr class="d"><td colspan="9"><div class="grid"><label>Type<select data-d="kind">${KINDS.map(k=>opt(k,x.kind)).join("")}</select></label><label>Title<input data-d="title" value="${esc(x.title)}"></label><label>Unit cost<input data-d="unit_cost" type="number" step="any" value="${Number(x.unit_cost)}"></label>${DETAILS.map(([k,l,ty])=>ty==="area"?`<label class="wide">${l}<textarea data-d="${k}" rows="2">${esc(x[k])}</textarea></label>`:`<label>${l}<input data-d="${k}" type="${ty||"text"}" value="${esc(ty==="time"?hm(x[k]):x[k])}"></label>`).join("")}</div><p><button class="pri" data-act="i-det-save" data-id="${x.id}">Save details</button></p></td></tr>`)});
+    if(S.det===x.id)body.push(`<tr class="d"><td colspan="9"><div class="grid"><label>Type<select data-d="kind">${KINDS.map(k=>opt(k,x.kind)).join("")}</select></label><label>Title<input data-d="title" value="${esc(x.title)}"></label><label>Unit cost<input data-d="unit_cost" type="number" step="any" value="${Number(x.unit_cost)}"></label>${DETAILS.map(([k,l,ty])=>ty==="area"?`<label class="wide">${l}<textarea data-d="${k}" rows="2">${esc(x[k])}</textarea></label>`:`<label>${l}<input data-d="${k}" type="${ty||"text"}" value="${esc(ty==="time"?hm(x[k]):x[k])}"></label>`).join("")}</div><p><button class="pri" data-act="i-det-save" data-id="${x.id}">Save details</button> <button data-act="hist" data-id="item:${x.id}">${S.log?.key==="item:"+x.id?"Hide the history":"History of this service"}</button></p>${S.log?.key==="item:"+x.id?histHtml(S.log.rows):""}</td></tr>`)});
   const groups={};L.filter(x=>!x.optional).forEach(x=>{const g=x.quote_group||"Other";groups[g]=(groups[g]||0)+Number(x.quantity)*Number(x.unit_sell)});
   return h+`<div style="margin-top:14px">${tbl(["Date and time","Item","Qty","Unit cost","Unit price","Line total","Margin","",""],body)}</div><p class="small mute" style="margin-top:10px">By group: ${Object.entries(groups).map(([g,v])=>esc(g)+" "+eur(v)).join(" · ")}. Optional items are not in the grand total.</p>`}
 
@@ -332,25 +370,35 @@ function prodExtra(p){const ph=(p.product_photo||[]).slice().sort((a,b)=>a.sort_
   <div class="small"><b>Photos</b> <span class="mute">(${ph.length})</span></div><div class="thumbs">${ph.map(x=>`<img src="${esc(x.url)}" alt="${esc(x.caption)}">`).join("")}<label class="up">Add a photo<input type="file" accept="image/jpeg,image/png,image/webp" data-photo="${p.id}" hidden></label></div>`}
 
 function collect(){const u={updated_at:new Date().toISOString()};document.querySelectorAll("[data-f]").forEach(e=>{const t=e.dataset.t,v=e.value.trim();
-    u[e.dataset.f]=t==="list"?v.split(",").map(s=>s.trim()).filter(Boolean):t==="num"?(v===""?null:Number(v)):(v===""?null:v)});
-  if(u.commission_pct==null)u.commission_pct=10;return u}
+    u[e.dataset.f]=t==="mlist"?v.split("|").map(s=>s.trim()).filter(Boolean):t==="list"?v.split(",").map(s=>s.trim()).filter(Boolean):t==="num"?(v===""?null:Number(v)):(v===""?null:v)});
+  if(u.commission_pct==null)u.commission_pct=10;if(u.quote_basis==="net")u.commission_agreement=null;return u}
 function party(u){if(u.adults!=null&&!(u.adults>=1))return"Please enter at least one adult.";
   if(u.children>0&&!u.children_ages)return"Please enter the ages of the children.";
   if(u.children>0&&u.children_ages.split(/[,;\s]+/).filter(Boolean).length!==u.children)return"Please enter one age for each child, separated by commas.";
   if(!u.children){u.children=u.adults!=null?0:null;u.children_ages=null}
   if(u.adults!=null)u.guests=u.adults+(u.children||0);return null}
 const pax=f=>f.adults!=null?f.adults+" adult"+(f.adults===1?"":"s")+(f.children?", "+f.children+" child"+(f.children===1?"":"ren")+(f.children_ages?" ("+f.children_ages+")":""):""):f.guests?f.guests+" pax":"";
-const NEWF=["travel_start","travel_end","agency_id","host_agency_id","travellers","adults","children","children_ages","market","consortium","language","quote_basis","commission_pct","commission_agreement","countries","cities","hotels","advisor_email","client_phone","owner_id","email_thread_url","intro_restrictions","arrival_details","departure_details"];
 const ACT={
   "nf-toggle":()=>{S.nf=!S.nf;render()},
-  "nf-create":async()=>{const u=collect();delete u.updated_at;const ag=D.agencies.find(a=>a.id===u.agency_id),ho=D.agencies.find(a=>a.id===u.host_agency_id);
-    if(!u.name&&!ag&&!u.travellers){S.note="Please choose the agency or enter the name of the travellers.";return render()}
-    const pe=party(u);if(pe){S.note=pe;return render()}
-    if(!u.name)u.name=(u.travel_start?u.travel_start.replaceAll("-",".")+" - ":"")+[ag?.name,ho?.name,(u.travellers||"").split(/[,&]/)[0].trim().split(" ").pop()].filter(Boolean).join(" / ");
+  "nf-create":async()=>{const u=collect();delete u.updated_at;
+    if(!u.agency_id&&!u.travellers){S.note="Please choose the agency or enter the client last names.";return render()}
+    const pe=party(u);if(pe){S.note=pe;return render()}u.name=buildName(u,[]);
     const r=await run(sb.from("file").insert({...u,created_by:me.id}).select().single());
     if(r){S.nf=false;await loadFiles();location.hash="file/"+r.id}},
-  "f-save":async id=>{const u=collect();if(!u.name){S.note="The file needs a name.";return render()}const pe=party(u);if(pe){S.note=pe;return render()}
-    if(await run(sb.from("file").update(u).eq("id",id)))refresh("File details saved.")},
+  "f-save":async id=>{const f=fileById(id),u=collect(),l=trOf(id);if(!l.length){const pe=party(u);if(pe){S.note=pe;return render()}}
+    if(u.status==="LOST"&&f.status!=="LOST"&&!f.lost_on)u.lost_on=today();if(u.status==="FINALIZED"&&f.status!=="FINALIZED"&&!f.finalized_on)u.finalized_on=today();if(u.status!=="LOST")u.lost_reason=null;
+    u.name=buildName({...f,...u},l);if(!await run(sb.from("file").update(u).eq("id",id)))return;
+    await loadFiles();if(l.length)await syncParty(id);refresh("File details saved.")},
+  "sys-save":async id=>{const u={};document.querySelectorAll("[data-s]").forEach(e=>{const v=e.value.trim();u[e.dataset.s]=v===""?null:e.dataset.t==="num"?Number(v):v});if(await run(sb.from("file").update(u).eq("id",id)))refresh("Reporting fields saved.")},
+  "ms-del":id=>{},
+  "tr-add":async id=>{const fn=$("tr-f").value.trim(),ln=$("tr-l").value.trim();if(!fn&&!ln){S.note="Please enter the traveller's name.";return render()}
+    if(!await run(sb.from("traveller").insert({file_id:id,first_name:fn||null,last_name:ln||null,date_of_birth:$("tr-d").value||null,gender:$("tr-g").value||null,sort_order:trOf(id).length})))return;
+    await loadFiles();await syncParty(id);refresh("")},
+  "tr-del":async id=>{const t=D.travellers.find(x=>x.id===id);if(!t||!confirm("Remove this traveller from the file?"))return;if(!await run(sb.from("traveller").delete().eq("id",id)))return;await loadFiles();await syncParty(t.file_id);refresh("")},
+  "cm-add":async id=>{const b=$("cm-b").value.trim();if(!b){S.note="Please write the comment first.";return render()}if(await run(sb.from("file_comment").insert({file_id:id,body:b,author_id:me.id})))refresh("")},
+  "hist":async key=>{if(S.log?.key===key){S.log=null;return render()}S.log={key,rows:null};render();const [k,id]=key.split(":");
+    const {data,error}=await sb.from("change_log").select("*").eq(k==="file"?"file_id":"row_id",id).order("changed_at",{ascending:false}).limit(300);
+    if(S.log?.key===key){S.log.rows=error?[]:data;render()}},
   "it-new":async id=>{const f=fileById(id),n=D.itins.filter(i=>i.file_id===id).length+1;
     const r=await run(sb.from("itinerary").insert({file_id:id,name:"Option "+n,guests:f.guests||2,quote_basis:f.quote_basis,commission_pct:f.commission_pct,created_by:me.id}).select().single());
     if(r){await loadFiles();location.hash="itin/"+r.id}},
@@ -365,6 +413,7 @@ const ACT={
       const pr=priceItem(p,u.guests,x.service_date,u.quote_basis,u.commission_pct,x.start_time);if(!pr){miss.push(x.title);continue}
       const v={guests_bracket:pr.bracket,unit_cost:pr.cost,unit_nett:pr.nett,season_pct:pr.season.pct,season_name:pr.season.name};if(/^No catalogue price/.test(x.internal_notes||""))v.internal_notes=null;if(pr.bracket==="per person")v.quantity=pr.qty;if(!x.price_overridden)v.unit_sell=pr.sell;
       if(!await run(sb.from("itinerary_item").update(v).eq("id",x.id)))return;n++}
+    if(u.status==="confirmed"&&it.status!=="confirmed"&&it.file_id){await loadFiles();const f=fileById(it.file_id),t=totals(itinById(id));await run(sb.from("file").update({confirmed_on:f.confirmed_on||today(),confirmed_value:Math.round(t.rev*100)/100}).eq("id",f.id))}
     refresh("Itinerary saved."+(n?" "+n+" items repriced.":"")+(miss.length?" Please check these by hand, the catalogue has no price for "+u.guests+" guests: "+miss.join("; ")+".":""))},
   "i-add":async id=>{const it=itinById(id),p=D.products.find(x=>x.id===$("ai-p").value);if(!p)return;const d=$("ai-d").value||null;S.lastP=p.id;S.lastD=d;
     const pr=priceItem(p,it.guests,d,it.quote_basis,Number(it.commission_pct),$("ai-t").value);
@@ -381,8 +430,17 @@ const ACT={
     if(!u.title){S.note="The item needs a title.";return render()}if(await run(sb.from("itinerary_item").update(u).eq("id",id))){S.det=null;refresh("Details saved.")}},
   "p-desc":async id=>{if(await run(sb.from("product").update({description:$("pd-"+id).value.trim()||null}).eq("id",id))){await load();S.note="Description saved.";render()}},
   "print":()=>print()};
-document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(!a||!me||!D)return;e.preventDefault();e.stopPropagation();S.note="";ACT[a.dataset.act]?.(a.dataset.id)},true);
+document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(!a||!me||!D)return;e.preventDefault();e.stopPropagation();
+  if(a.dataset.act==="ms-del"){const box=a.closest(".msel"),inp=box.querySelector("input[type=hidden]"),v=a.dataset.id;inp.value=inp.value.split("|").filter(x=>x&&x!==v).join("|");const o=document.createElement("option");o.textContent=v;box.querySelector("select").appendChild(o);a.closest(".chip").remove();return}S.note="";ACT[a.dataset.act]?.(a.dataset.id)},true);
 document.addEventListener("change",async e=>{const t=e.target;
+  if(t.dataset.ms){let v=t.value;if(!v)return;const box=t.closest(".msel"),inp=box.querySelector("input[type=hidden]");
+    if(v==="__new"){v=(prompt("Name of the hotel, with its city")||"").trim();t.value="";if(!v)return;if(!D.hotels.some(h=>h.name.toLowerCase()===v.toLowerCase())){const r=await sb.from("hotel").insert({name:v}).select().single();if(!r.error)D.hotels.push(r.data)}}
+    const cur=inp.value.split("|").filter(Boolean);if(!cur.includes(v)){cur.push(v);inp.value=cur.join("|");const c=document.createElement("span");c.className="chip ok";c.innerHTML=esc(v)+' <a href="#" data-act="ms-del" data-id="'+esc(v)+'">×</a>';box.querySelector(".chips").appendChild(c)}
+    [...t.options].forEach(o=>{if(o.value===v||o.textContent===v)o.remove()});t.value="";return}
+  if(t.dataset.f==="quote_basis"||t.dataset.h==="quote_basis")document.querySelectorAll('[data-cond="gross"]').forEach(x=>x.style.display=t.value==="net"?"none":"");
+  if(t.dataset.f==="status")document.querySelectorAll('[data-cond="lost"]').forEach(x=>x.style.display=t.value==="LOST"?"":"none");
+  if(t.dataset.tr){const k=t.dataset.k,tr=D.travellers.find(x=>x.id===t.dataset.tr),u={[k]:k==="is_child"?t.checked:(t.value.trim()||null)};
+    if(!await run(sb.from("traveller").update(u).eq("id",tr.id)))return;await loadFiles();await syncParty(tr.file_id);return refresh("")}
   if(t.dataset.it){const k=t.dataset.k,u={};
     if(k==="optional")u.optional=t.checked;else if(k==="quantity"||k==="unit_sell"){const v=Number(t.value);if(!(v>=0))return;u[k]=v;if(k==="unit_sell")u.price_overridden=true}else u[k]=t.value||null;
     if(k==="service_date"||k==="start_time"){const it=D.itins.find(i=>i.itinerary_item.some(x=>x.id===t.dataset.it)),x=it.itinerary_item.find(x=>x.id===t.dataset.it),p=D.products.find(p=>p.id===x.product_id);
