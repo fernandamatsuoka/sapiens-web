@@ -191,7 +191,7 @@ async function load(){
     sb.from("supplier").select("id,name,base_city").order("name"),
     sb.from("app_user").select("id,full_name").eq("active",true).order("full_name"),
     sb.from("hotel").select("id,name,city,country").order("name"),
-    sb.from("agency").select("id,name,host_agency,website,agency_logo(url)").order("name")]);
+    sb.from("agency").select("id,name,kind,host_agency,website,agency_logo(url)").order("name")]);
   const err=q.find(x=>x.error);if(err)throw err.error;
   const keep=D?{files:D.files,itins:D.itins}:null;
   D={agencies:q[8].data,hotels:q[7].data,users:q[6].data,blocks:q[0].data,products:q[1].data,seasons:q[2].data,deals:q[3].data,rules:q[4].data,suppliers:q[5].data};
@@ -235,8 +235,8 @@ addEventListener("hashchange",()=>{if(me&&D){S.note="";render()}});
 /* ---------- Files, itineraries and quote builder ---------- */
 const STATUSES=["TO QUOTE","QUOTED","TO FOLLOW-UP","PENDING PAYMENT","BOOK ESSENTIALS","BOOK FINAL ITEMS","TO RECONFIRM","TRAVEL DOCS SENT","RECONFIRMED","IN TRAVEL","SEND TRAVEL REPORT","FINALIZED","LOST"];
 const KINDS=["transfer","tour","ticket","lodging","restaurant","rail","flight","info","other"];
-const FIELDS=[["name","File name","text"],["status","Status","sel",STATUSES],["travel_start","Travel from","date"],["travel_end","Travel to","date"],["guests","Number of persons","num"],["travellers","Name of travellers","text"],
- ["agency_id","Agency (sets the logo on the client view)","agency"],["market","Market","sel",["","B2B FIT","B2B Group","Tour Operator FIT","Tour Operator GROUP","Agent","Company","B2C","Press","COMP"]],["consortium","Consortium","list"],["language","Language","sel",["","EN","PT","ES","FR","IT","AR"]],
+const FIELDS=[["name","File name","text"],["status","Status","sel",STATUSES],["travel_start","Travel from","date"],["travel_end","Travel to","date"],["adults","Adults","num"],["children","Children","num"],["children_ages","Ages of the children","text"],["travellers","Name of travellers","text"],
+ ["agency_id","Agency (sets the logo on the client view)","agency"],["host_agency_id","Host agency (logo used when the agency has none)","agency"],["market","Market","sel",["","B2B FIT","B2B Group","Tour Operator FIT","Tour Operator GROUP","Agent","Company","B2C","Press","COMP"]],["consortium","Consortium","list"],["language","Language","sel",["","EN","PT","ES","FR","IT","AR"]],
  ["quote_basis","Quote basis","sel",["gross","net"]],["commission_pct","Commission %","num"],["commission_agreement","Commission agreement","text"],["advisor_email","Advisor email","text"],["client_phone","Client's phone","text"],
  ["countries","Destinations (country)","list"],["cities","Destination (city)","list"],["hotels","Hotels","list"],["payment_status","Payment status","sel",["","Pending Payment","20% Deposit Paid","Balance Due","Fully Paid","Payment at Hotel","Pending Payment Incidentals"]],
  ["owner_id","Owner","owner"],["first_call_on","First call","date"],["confirmed_on","Confirmed on","date"],["confirmed_value","Confirmed value (NETT)","num"],["lost_on","Lost on","date"],
@@ -277,16 +277,16 @@ async function refresh(note){try{await loadFiles()}catch(e){S.note="The data cou
 function vFiles(){
   const q=S.q.toLowerCase(),list=D.files.filter(f=>!q||f.name.toLowerCase().includes(q)||(f.travellers||"").toLowerCase().includes(q));
   let h=`<div class="bar"><input id="q" placeholder="Search a file or traveller" value="${esc(S.q)}"><button class="pri" data-act="nf-toggle">New file</button></div>`;
-  if(S.nf)h+=`<div class="card pad"><h2>New file</h2><p class="intro">The file name follows the house format: travel date, then agency and client.</p><div class="grid"><label>Travel from<input type="date" id="nf-d"></label><label>Travel to<input type="date" id="nf-e"></label><label>Agency / client<input id="nf-n" placeholder="Agency / Client surname"></label><label>Number of persons<input type="number" id="nf-g" min="1" value="2"></label></div><p><button class="pri" data-act="nf-create">Create file</button> <button data-act="nf-toggle">Cancel</button></p></div>`;
+  if(S.nf)h+=`<div class="card pad"><h2>New file</h2><p class="intro">The same fields as a file card. Leave the file name empty and it is built in the house format: travel date, agency, host agency, client.</p><div class="grid">${FIELDS.filter(x=>NEWF.includes(x[0])).sort((x,y)=>NEWF.indexOf(x[0])-NEWF.indexOf(y[0])).map(x=>fld({quote_basis:"gross",commission_pct:10,adults:2,children:0,owner_id:me.id,language:"EN"},...x)).join("")}<label class="wide">File name (optional)<input data-f="name" data-t="text" placeholder="Built automatically when left empty"></label></div><p><button class="pri" data-act="nf-create">Create file</button> <button data-act="nf-toggle">Cancel</button></p></div>`;
   if(!D.files.length&&!S.nf)return h+`<p class="mute">No files yet. Press New file to create the first one.</p>`;
   h+=`<div class="board">`+STATUSES.map(s=>{const l=list.filter(f=>f.status===s);if(!l.length&&["FINALIZED","LOST","SEND TRAVEL REPORT","IN TRAVEL"].includes(s))return"";
     return`<div class="col"><div class="colh">${esc(s)} <span class="mute">${l.length}</span></div>${l.map(f=>{const its=D.itins.filter(i=>i.file_id===f.id),o=D.users.find(u=>u.id===f.owner_id);
-      return`<a class="fcard" href="#file/${f.id}"><b>${esc(f.name)}</b><div class="small mute">${f.travel_start?fdate(f.travel_start):"dates to add"}${f.guests?" · "+f.guests+" pax":""}</div><div class="small mute">${its.length} itinerar${its.length===1?"y":"ies"}${o?" · "+esc(o.full_name.split(" ")[0]):""}</div></a>`}).join("")}</div>`}).join("")+`</div>`;
+      return`<a class="fcard" href="#file/${f.id}"><b>${esc(f.name)}</b><div class="small mute">${f.travel_start?fdate(f.travel_start):"dates to add"}${pax(f)?" · "+esc(pax(f)):""}</div><div class="small mute">${its.length} itinerar${its.length===1?"y":"ies"}${o?" · "+esc(o.full_name.split(" ")[0]):""}</div></a>`}).join("")}</div>`}).join("")+`</div>`;
   return h}
 
 function fld(f,k,label,type,opts){const v=f[k],a=`data-f="${k}" data-t="${type}"`;
   if(type==="sel")return`<label>${label}<select ${a}>${opts.map(o=>opt(o,v,o||"not set")).join("")}</select></label>`;
-  if(type==="agency")return`<label>${label}<select ${a}>${opt("",v,"not set")}${D.agencies.map(u=>opt(u.id,v,u.name)).join("")}</select></label>`;
+  if(type==="agency"){const hk=k==="host_agency_id",l=D.agencies.filter(u=>hk?u.kind==="host":true);return`<label>${label}<select ${a}>${opt("",v,"not set")}${l.map(u=>opt(u.id,v,u.name+(u.kind==="host"&&!hk?" (host)":""))).join("")}</select></label>`}
   if(type==="owner")return`<label>${label}<select ${a}>${opt("",v,"not set")}${D.users.map(u=>opt(u.id,v,u.full_name)).join("")}</select></label>`;
   if(type==="area")return`<label class="wide">${label}<textarea ${a} rows="2"${k==="intro_restrictions"?' maxlength="300"':""}>${esc(v)}</textarea></label>`;
   if(type==="list")return`<label>${label}<input ${a} value="${esc((v||[]).join(", "))}" placeholder="separate with commas"></label>`;
@@ -319,8 +319,8 @@ function vItin(){const it=itinById(S.id);if(!it)return`<p class="mute">This itin
 
 function vView(){const it=itinById(S.id);if(!it)return`<p class="mute">This itinerary was not found.</p>`;
   const f=fileById(it.file_id)||{},t=totals(it),L=it.itinerary_item,ph=x=>(D.products.find(p=>p.id===x.product_id)?.product_photo||[]).slice().sort((a,b)=>a.sort_order-b.sort_order)[0]?.url;
-  const own=it.is_sample||OWNBRAND.includes(f.market),lg=own?"logo.png":logoOf(D.agencies.find(a=>a.id===f.agency_id)),ttl=it.is_sample?it.name:f.travellers||it.name,cover=L.map(ph).find(Boolean),days=[...new Set(L.map(x=>x.service_date||""))];
-  let h=`<p class="small noprint"><a href="#itin/${it.id}">← Back to the builder</a> · <a href="#" data-act="print">Print or save as PDF</a>${lg?"":` · <span class="chip bad">No agency logo yet</span> Choose the agency in the file details and upload its logo under Agencies and logos.`}</p><div class="cv">
+  const own=it.is_sample||OWNBRAND.includes(f.market),lg=own?"logo.png":logoOf(D.agencies.find(a=>a.id===f.agency_id))||logoOf(D.agencies.find(a=>a.id===f.host_agency_id)),ttl=it.is_sample?it.name:f.travellers||it.name,cover=L.map(ph).find(Boolean),days=[...new Set(L.map(x=>x.service_date||""))];
+  let h=`<p class="small noprint"><a href="#itin/${it.id}">← Back to the builder</a> · <a href="#" data-act="print">Print or save as PDF</a>${lg?"":` · <span class="chip bad">No agency logo yet</span> Choose the agency and host agency in the file details and upload a logo for one of them under Agencies and logos.`}</p><div class="cv">
   <div class="cover">${cover?`<img class="cph" src="${esc(cover)}" alt="">`:`<div class="cband"><i style="flex:42;background:var(--charcoal)"></i><i style="flex:14;background:var(--terracotta)"></i><i style="flex:8;background:var(--accent)"></i><i style="flex:18;background:var(--peach)"></i><i style="flex:14;background:var(--sand)"></i></div>`}<div class="covertext">${lg?`<img class="clogo" src="${esc(lg)}" alt="">`:""}<div class="eyebrow">${esc((f.countries||[]).join(" · ")||"Private itinerary")}</div><div class="ctitle">${esc(ttl)}${/[.!?]$/.test(ttl)?"":"."}</div><div class="trule"></div><div class="csub">${f.travel_start?fdate(f.travel_start)+(f.travel_end?" to "+fdate(f.travel_end):""):""}${f.travel_start&&it.guests?" · ":""}${it.guests?it.guests+" guests":""}</div>${own?`<div class="crun">Curated by Sapiens Travel DMC</div>`:""}</div></div>
   ${it.intro?`<div class="cintro">${esc(it.intro)}</div>`:""}`;
   days.forEach((d,n)=>{h+=`<section class="cday"><div class="dnum">Day ${n+1}</div><h3>${d?ldate(d):"Date to confirm"}</h3>`+L.filter(x=>(x.service_date||"")===d).map(x=>{const u=ph(x);
@@ -331,14 +331,25 @@ function prodExtra(p){const ph=(p.product_photo||[]).slice().sort((a,b)=>a.sort_
   return`<div class="grid" style="margin-top:12px"><label class="wide">Description for the itinerary<textarea id="pd-${p.id}" rows="3"${me.role==="admin"?"":" disabled"}>${esc(p.description)}</textarea></label></div>${me.role==="admin"?`<p><button data-act="p-desc" data-id="${p.id}">Save description</button></p>`:""}
   <div class="small"><b>Photos</b> <span class="mute">(${ph.length})</span></div><div class="thumbs">${ph.map(x=>`<img src="${esc(x.url)}" alt="${esc(x.caption)}">`).join("")}<label class="up">Add a photo<input type="file" accept="image/jpeg,image/png,image/webp" data-photo="${p.id}" hidden></label></div>`}
 
+function collect(){const u={updated_at:new Date().toISOString()};document.querySelectorAll("[data-f]").forEach(e=>{const t=e.dataset.t,v=e.value.trim();
+    u[e.dataset.f]=t==="list"?v.split(",").map(s=>s.trim()).filter(Boolean):t==="num"?(v===""?null:Number(v)):(v===""?null:v)});
+  if(u.commission_pct==null)u.commission_pct=10;return u}
+function party(u){if(u.adults!=null&&!(u.adults>=1))return"Please enter at least one adult.";
+  if(u.children>0&&!u.children_ages)return"Please enter the ages of the children.";
+  if(u.children>0&&u.children_ages.split(/[,;\s]+/).filter(Boolean).length!==u.children)return"Please enter one age for each child, separated by commas.";
+  if(!u.children){u.children=u.adults!=null?0:null;u.children_ages=null}
+  if(u.adults!=null)u.guests=u.adults+(u.children||0);return null}
+const pax=f=>f.adults!=null?f.adults+" adult"+(f.adults===1?"":"s")+(f.children?", "+f.children+" child"+(f.children===1?"":"ren")+(f.children_ages?" ("+f.children_ages+")":""):""):f.guests?f.guests+" pax":"";
+const NEWF=["travel_start","travel_end","agency_id","host_agency_id","travellers","adults","children","children_ages","market","consortium","language","quote_basis","commission_pct","commission_agreement","countries","cities","hotels","advisor_email","client_phone","owner_id","email_thread_url","intro_restrictions","arrival_details","departure_details"];
 const ACT={
   "nf-toggle":()=>{S.nf=!S.nf;render()},
-  "nf-create":async()=>{const d=$("nf-d").value,n=$("nf-n").value.trim();if(!n){S.note="Please enter the agency or client.";return render()}
-    const r=await run(sb.from("file").insert({name:(d?d.replaceAll("-",".")+" - ":"")+n,travel_start:d||null,travel_end:$("nf-e").value||null,guests:parseInt($("nf-g").value)||null,owner_id:me.id,created_by:me.id}).select().single());
+  "nf-create":async()=>{const u=collect();delete u.updated_at;const ag=D.agencies.find(a=>a.id===u.agency_id),ho=D.agencies.find(a=>a.id===u.host_agency_id);
+    if(!u.name&&!ag&&!u.travellers){S.note="Please choose the agency or enter the name of the travellers.";return render()}
+    const pe=party(u);if(pe){S.note=pe;return render()}
+    if(!u.name)u.name=(u.travel_start?u.travel_start.replaceAll("-",".")+" - ":"")+[ag?.name,ho?.name,(u.travellers||"").split(/[,&]/)[0].trim().split(" ").pop()].filter(Boolean).join(" / ");
+    const r=await run(sb.from("file").insert({...u,created_by:me.id}).select().single());
     if(r){S.nf=false;await loadFiles();location.hash="file/"+r.id}},
-  "f-save":async id=>{const u={updated_at:new Date().toISOString()};document.querySelectorAll("[data-f]").forEach(e=>{const t=e.dataset.t,v=e.value.trim();
-      u[e.dataset.f]=t==="list"?v.split(",").map(s=>s.trim()).filter(Boolean):t==="num"?(v===""?null:Number(v)):(v===""?null:v)});
-    if(!u.name){S.note="The file needs a name.";return render()}if(u.commission_pct==null)u.commission_pct=10;
+  "f-save":async id=>{const u=collect();if(!u.name){S.note="The file needs a name.";return render()}const pe=party(u);if(pe){S.note=pe;return render()}
     if(await run(sb.from("file").update(u).eq("id",id)))refresh("File details saved.")},
   "it-new":async id=>{const f=fileById(id),n=D.itins.filter(i=>i.file_id===id).length+1;
     const r=await run(sb.from("itinerary").insert({file_id:id,name:"Option "+n,guests:f.guests||2,quote_basis:f.quote_basis,commission_pct:f.commission_pct,created_by:me.id}).select().single());
@@ -457,21 +468,22 @@ Object.assign(ACT,{
     if(r){await loadFiles();location.hash="itin/"+r.id}},
   "h-add":async()=>{const n=$("h-n").value.trim();if(!n){S.note="Please enter the hotel name.";return render()}
     if(await run(sb.from("hotel").insert({name:n,city:$("h-c").value.trim()||null,country:$("h-k").value}))){await load();S.note=n+" added to the hotel list.";render()}}});
-document.addEventListener("change",e=>{const t=e.target;if(t.id==="fst"){S.fst=t.value;render()}else if(t.id==="dfrom"){S.dfrom=t.value;render()}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.f==="agency_id"){const a=D.agencies.find(x=>x.id===t.value),h=a&&D.agencies.find(x=>x.name===a.host_agency),sel=document.querySelector('[data-f="host_agency_id"]');if(h&&sel&&!sel.value)sel.value=h.id}
+  if(t.id==="fst"){S.fst=t.value;render()}else if(t.id==="dfrom"){S.dfrom=t.value;render()}});
 
 /* ---------- Agencies and logo bank ---------- */
 const OWNBRAND=["B2C","Agent","Press"];
 const logoOf=a=>{const l=a?.agency_logo;return (Array.isArray(l)?l[0]:l)?.url||null};
 function vAgencies(){const q=S.q.toLowerCase(),l=D.agencies.filter(a=>!q||a.name.toLowerCase().includes(q)||(a.host_agency||"").toLowerCase().includes(q)),miss=D.agencies.filter(a=>!logoOf(a)).length;
-  return`<p class="intro">The logo bank of the companies Sapiens works with. A file linked to an agency shows that agency's logo on the client view. Files with market B2C, Agent or Press show the Sapiens logo.</p>
+  return`<p class="intro">The logo bank of the companies Sapiens works with. The client view shows the logo of the file's agency. When the agency has no logo, it shows the logo of the host agency. Files with market B2C, Agent or Press show the Sapiens logo.</p>
   <div class="stats"><div class="stat"><b>${D.agencies.length}</b><span class="mute small">companies</span></div><div class="stat"><b>${D.agencies.length-miss}</b><span class="mute small">with a logo</span></div><div class="stat"><b>${miss}</b><span class="mute small">logo to add</span></div></div>
-  <div class="card pad" style="margin-bottom:14px"><b>Add a company</b><div class="bar" style="margin:8px 0 0"><input id="a-n" placeholder="Agency name"><input id="a-h" placeholder="Host agency or consortium (optional)"><input id="a-w" placeholder="Website (optional)"><button class="pri" data-act="a-add">Add</button></div></div>
+  <div class="card pad" style="margin-bottom:14px"><b>Add a company</b><div class="bar" style="margin:8px 0 0"><input id="a-n" placeholder="Agency name"><input id="a-h" placeholder="Host agency or consortium (optional)"><input id="a-w" placeholder="Website (optional)"><select id="a-k">${opt("agency","agency","Agency")}${opt("host","agency","Host agency or network")}</select><button class="pri" data-act="a-add">Add</button></div></div>
   <div class="bar"><input id="q" placeholder="Search a company" value="${esc(S.q)}"></div>
-  ${l.length?`<div class="menu">${l.map(a=>{const u=logoOf(a),n=D.files.filter(f=>f.agency_id===a.id).length;return`<div class="mcard"><div class="lbox">${u?`<img src="${esc(u)}" alt="${esc(a.name)} logo">`:'<span class="mute small">logo to add</span>'}</div><div class="mb"><b>${esc(a.name)}</b><div class="small mute">${esc(a.host_agency||"")}${a.host_agency&&n?" · ":""}${n?n+" file"+(n>1?"s":""):""}</div><label class="small" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--accent)">${u?"Replace logo":"Upload logo"}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo="${a.id}" hidden></label></div></div>`}).join("")}</div>`:'<p class="mute">No companies yet. Add the first one above.</p>'}`}
+  ${l.length?`<div class="menu">${l.map(a=>{const u=logoOf(a),n=D.files.filter(f=>f.agency_id===a.id||f.host_agency_id===a.id).length;return`<div class="mcard"><div class="lbox">${u?`<img src="${esc(u)}" alt="${esc(a.name)} logo">`:'<span class="mute small">logo to add</span>'}</div><div class="mb"><b>${esc(a.name)}</b>${a.kind==="host"?' <span class="chip ok">host</span>':""}<div class="small mute">${a.host_agency?"usually with "+esc(a.host_agency):""}${a.host_agency&&n?" · ":""}${n?n+" file"+(n>1?"s":""):""}</div><label class="small" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--accent)">${u?"Replace logo":"Upload logo"}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo="${a.id}" hidden></label></div></div>`}).join("")}</div>`:'<p class="mute">No companies yet. Add the first one above.</p>'}`}
 R.agencies=vAgencies;SPACES.ops[1].push(["agencies","Agencies and logos"]);
 ACT["a-add"]=async()=>{const n=$("a-n").value.trim();if(!n){S.note="Please enter the agency name.";return render()}
   if(D.agencies.some(a=>a.name.toLowerCase()===n.toLowerCase())){S.note=n+" is already in the list. Please use the existing entry.";return render()}
-  if(await run(sb.from("agency").insert({name:n,host_agency:$("a-h").value.trim()||null,website:$("a-w").value.trim()||null,created_by:me.id}))){await load();S.note=n+" added. You can upload its logo now.";render()}};
+  if(await run(sb.from("agency").insert({name:n,host_agency:$("a-h").value.trim()||null,website:$("a-w").value.trim()||null,kind:$("a-k").value,created_by:me.id}))){await load();S.note=n+" added. You can upload its logo now.";render()}};
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.dataset.logo)return;const file=t.files[0],a=D.agencies.find(a=>a.id===t.dataset.logo);if(!file||!a)return;
   if(file.size>4*1024*1024){S.note="The logo is larger than 4 MB. Please choose a smaller file.";return render()}
   const path=a.id+"/"+Date.now()+"."+(file.name.split(".").pop()||"png").toLowerCase(),up=await sb.storage.from("agency-logos").upload(path,file,{contentType:file.type});
