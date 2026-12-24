@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Sapiens System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500&family=Jost:ital,wght@0,300;0,400;1,300&family=Playfair+Display:ital@0;1&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#f7f5f1;--card:#fff;--ink:#1d1f1e;--mute:#6b6f6c;--line:#e2ded6;--acc:#1f4d43;--ok:#2d6a4f;--okbg:#e3f1e9;--bad:#a4341f;--badbg:#f8e4de;--warn:#8a5a00;--warnbg:#f7ecd2}
-@media (prefers-color-scheme:dark){:root{--bg:#141615;--card:#1d201f;--ink:#ecebe7;--mute:#9a9e9a;--line:#30342f;--acc:#8fc7b6;--ok:#8fd3ad;--okbg:#1d3328;--bad:#f0a391;--badbg:#3b1f19;--warn:#e6c16a;--warnbg:#3a3017}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 h1{font:600 22px/1.2 Georgia,"Times New Roman",serif;margin:0}
@@ -63,6 +64,48 @@ tr.day td{background:rgba(127,127,127,.08);font-weight:600;font-size:13px}td inp
 nav{margin-top:10px}.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.mcard{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}.mcard img,.noimg{width:100%;height:150px;object-fit:cover;display:block}
 .noimg{display:flex;align-items:center;justify-content:center;background:rgba(127,127,127,.08);color:var(--mute);font-size:13px}.mb{padding:10px 12px}.mb p{margin:4px 0 6px}
 @media print{.spaces{display:none}}
+/* Sapiens Travel DMC brand system (design system artifact, October 2026): warm greys, one accent, hairlines, no rounded corners, no shadows, no gradients */
+:root{--charcoal:#3A342F;--terracotta:#E65D2F;--accent:#DF6F3A;--heading:#4E4A46;--text:#6E6A64;--muted2:#8C8780;--sand:#F6F1EB;--peach:#FAEFE7;--rule:#E8E3D9;--inv:#F3EEE7;
+ --bg:#fff;--card:#fff;--ink:#4E4A46;--mute:#8C8780;--line:#E8E3D9;--acc:#3A342F;--ok:#4E4A46;--okbg:#F6F1EB;--bad:#B5431C;--badbg:#fff;--warn:#3A342F;--warnbg:#FAEFE7;
+ --futura:Futura,"Futura PT",Avenir,"Avenir Next",Jost,"Century Gothic",sans-serif;--playfair:"Playfair Display",Georgia,serif;--archivo:Archivo,"Helvetica Neue",Arial,sans-serif}
+*{border-radius:0!important;box-shadow:none!important}
+body{background:#fff;color:var(--text);font:300 15px/1.55 var(--archivo)}
+b,strong{font-weight:500;color:var(--heading)}
+h1{font:300 34px/1.15 var(--futura);letter-spacing:1px;text-transform:uppercase;color:var(--heading)}h1::after{content:"."}
+h2{font:300 22px/1.3 var(--futura);letter-spacing:1px;text-transform:uppercase;color:var(--heading);margin:0 0 8px}
+.eyebrow,.dnum{font:300 13px/1.3 var(--futura);letter-spacing:2px;text-transform:uppercase;color:var(--accent)}
+.trule{width:80px;height:3px;background:var(--accent);margin-top:12px}
+header{padding:36px 48px 0;max-width:1320px}main{padding:24px 48px 72px;max-width:1320px}
+th{font:300 12px/1.3 var(--futura);letter-spacing:2px;color:var(--text);border-bottom:1px solid var(--heading)}
+th,td{border-bottom:1px solid var(--rule);padding:11px 10px}
+.card{border:0;border-top:1px solid var(--rule);background:#fff}.card.pad{border:1px solid var(--rule)}
+input,select,textarea,button{border:1px solid var(--rule);background:#fff;color:var(--heading);font-family:var(--archivo);font-weight:300}
+input:focus,select:focus,textarea:focus{outline:1px solid var(--heading);outline-offset:0}
+button{font:300 12px/1.3 var(--futura);letter-spacing:2px;text-transform:uppercase;padding:9px 14px;border-color:var(--heading)}
+button.pri{background:var(--charcoal);color:var(--inv);border-color:var(--charcoal)}
+a{color:var(--heading);text-decoration-color:var(--accent);text-underline-offset:3px}
+.spaces{gap:0;margin-top:22px}.spaces a{font:300 13px/1.3 var(--futura);letter-spacing:2px;text-transform:uppercase;padding:10px 22px;border:1px solid var(--rule);color:var(--text);background:#fff}.spaces a+a{border-left:0}.spaces a.on{background:var(--charcoal);border-color:var(--charcoal);color:var(--inv)}
+nav{border-bottom:1px solid var(--rule);margin-top:14px;gap:0}nav a{font:300 13px/1.3 var(--futura);letter-spacing:2px;text-transform:uppercase;color:var(--text);padding:12px 16px;border-bottom:3px solid transparent}nav a.on{color:var(--heading);border-color:var(--accent)}
+.chip{font:400 11px/1.5 var(--archivo);letter-spacing:.5px;padding:1px 8px;border:1px solid var(--rule)}.chip.bad{border-color:var(--terracotta)}.chip.ok{border-color:var(--sand)}.chip.warn{border-color:var(--peach)}
+.stats{gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:22px}.stat{border:0;border-right:1px solid var(--rule);padding:16px 22px;min-width:150px;background:#fff}.stat:last-child{border-right:0}.stat b{font:300 38px/1.1 var(--futura);color:var(--accent)}
+.intro{color:var(--muted2);font-size:16px}.mute{color:var(--muted2)}
+tr.day td{background:var(--sand);font:300 13px/1.3 var(--futura);letter-spacing:2px;text-transform:uppercase;color:var(--heading)}tr.d>td{background:var(--sand)}tr.p:hover td{background:var(--sand)}
+.fcard{border:1px solid var(--rule);background:#fff}.fcard:hover{border-color:var(--heading)}.colh{font:300 12px/1.3 var(--futura);letter-spacing:2px;color:var(--heading);border-bottom:1px solid var(--heading);padding-bottom:6px;margin-bottom:10px}
+.grid label,.card label{font:300 11px/1.3 var(--futura);letter-spacing:2px;text-transform:uppercase;color:var(--text)}.grid label input,.grid label select,.grid label textarea{font:300 14px/1.4 var(--archivo);letter-spacing:0;text-transform:none}
+.mcard{border:1px solid var(--rule)}.noimg,.up{background:var(--sand);border-color:var(--rule);color:var(--muted2)}
+.login{border:1px solid var(--rule);background:#fff}.msg.ok{background:var(--sand);color:var(--heading)}.msg.bad{background:var(--peach);color:var(--charcoal);border-left:4px solid var(--accent)}
+/* client view: document styles */
+.cv{border:1px solid var(--rule);font-family:var(--archivo);max-width:900px}
+.cover{min-height:0;padding:0;display:block;background:#fff;color:var(--heading)}.cover img.cph{width:100%;height:420px;object-fit:cover;display:block}
+.cband{display:flex;height:112px}.cband i{display:block}.covertext{padding:44px 86px 8px}
+.ctitle{font:300 44px/1.15 var(--futura);letter-spacing:1px;text-transform:uppercase;color:var(--heading);margin:10px 0 0}.csub{font:300 16px/1.5 var(--archivo);color:var(--muted2);opacity:1;margin-top:16px}
+.crun{font:300 11px/1.3 var(--futura);letter-spacing:2px;text-transform:uppercase;color:var(--text);margin-top:26px}
+.cintro{padding:28px 86px 0;font:300 16px/1.6 var(--archivo);color:var(--muted2)}
+.cday,.cprice{padding:36px 86px;border-top:1px solid var(--rule);margin-top:36px}.cday h3{font:400 24px/1.3 var(--playfair);color:var(--heading);margin:4px 0 20px}
+.citem{border-top:1px solid var(--rule);padding-top:18px;margin-bottom:18px}.citem h4{font:400 italic 19px/1.3 var(--playfair);color:var(--heading)}.citem p{font:300 14px/1.55 var(--archivo);color:var(--text)}
+.ctime{font:300 11px/1.3 var(--futura);letter-spacing:2px;text-transform:uppercase;color:var(--text)}
+.cprice{border-top:3px solid var(--accent)}.cprice h3{font:300 30px/1.2 var(--futura);letter-spacing:1px;text-transform:uppercase;color:var(--heading)}.cprice h3 span{color:var(--accent)}
+@media (max-width:640px){header,main{padding-left:20px;padding-right:20px}.covertext,.cintro,.cday,.cprice{padding-left:24px;padding-right:24px}.ctitle{font-size:30px}.cover img.cph{height:240px}}
 </style>
 </head>
 <body>
@@ -126,14 +169,14 @@ const view=()=>{const h=location.hash.slice(1).split("/");S.id=h[1]||null;return
 
 function render(keep){
   const v=view();
-  $("app").innerHTML=`<header><div class="top"><div><h1>Sapiens System</h1><div class="mute small">Operations and Products</div></div><div class="small">${esc(me.full_name)} <span class="chip ${me.role==="admin"?"ok":"warn"}">${me.role}</span> <button id="out">Sign out</button></div></div>${navHtml(v)}</header><main>${S.note&&v!=="costs"?`<div class="msg ${/could not|Please|needs|no catalogue/i.test(S.note)?"bad":"ok"} noprint" style="margin:0 0 12px">${esc(S.note)}</div>`:""}${R[v]()}</main>`;
+  $("app").innerHTML=`<header><div class="top"><div><div class="eyebrow">Sapiens Travel DMC</div><h1>Sapiens System</h1><div class="trule"></div></div><div class="small">${esc(me.full_name)} <span class="chip ${me.role==="admin"?"ok":"warn"}">${me.role}</span> <button id="out">Sign out</button></div></div>${navHtml(v)}</header><main>${S.note&&v!=="costs"?`<div class="msg ${/could not|Please|needs|no catalogue/i.test(S.note)?"bad":"ok"} noprint" style="margin:0 0 12px">${esc(S.note)}</div>`:""}${R[v]()}</main>`;
   if(keep){const e=$(keep);if(e){e.focus();e.setSelectionRange?.(e.value.length,e.value.length)}}
 }
 function loginScreen(msg,cls){
-  $("app").innerHTML=`<div class="login"><h1>Sapiens System</h1><p class="mute">Enter your Sapiens email address. You will receive a link to sign in. No password is needed.</p><form id="lf"><input id="em" type="email" required placeholder="name@sapiens-travel.com" autocomplete="email"><button class="pri" type="submit">Send me a sign in link</button></form>${msg?`<div class="msg ${cls}">${esc(msg)}</div>`:""}</div>`;
+  $("app").innerHTML=`<div class="login"><div class="eyebrow">Sapiens Travel DMC</div><h1>Sapiens System</h1><div class="trule" style="margin-bottom:16px"></div><p class="mute">Enter your Sapiens email address. You will receive a link to sign in. No password is needed.</p><form id="lf"><input id="em" type="email" required placeholder="name@sapiens-travel.com" autocomplete="email"><button class="pri" type="submit">Send me a sign in link</button></form>${msg?`<div class="msg ${cls}">${esc(msg)}</div>`:""}</div>`;
 }
 function noAccess(email){
-  $("app").innerHTML=`<div class="login"><h1>Sapiens System</h1><p>The address <b>${esc(email)}</b> is not on the Sapiens team list.</p><p class="mute">Ask Fernanda or Erik to add you.</p><button id="out">Sign out</button></div>`;
+  $("app").innerHTML=`<div class="login"><div class="eyebrow">Sapiens Travel DMC</div><h1>Sapiens System</h1><div class="trule" style="margin-bottom:16px"></div><p>The address <b>${esc(email)}</b> is not on the Sapiens team list.</p><p class="mute">Ask Fernanda or Erik to add you.</p><button id="out">Sign out</button></div>`;
 }
 async function load(){
   const q=await Promise.all([
@@ -170,7 +213,7 @@ async function start(session){
   const {data,error}=await sb.from("app_user").select("id,email,full_name,role").ilike("email",email).maybeSingle();
   if(error||!data)return noAccess(email);
   me=data;
-  try{await load();render()}catch(e){$("app").innerHTML=`<div class="login"><h1>Sapiens System</h1><div class="msg bad">The data could not be loaded: ${esc(e.message)}</div></div>`}
+  try{await load();render()}catch(e){$("app").innerHTML=`<div class="login"><div class="eyebrow">Sapiens Travel DMC</div><h1>Sapiens System</h1><div class="trule" style="margin-bottom:16px"></div><div class="msg bad">The data could not be loaded: ${esc(e.message)}</div></div>`}
 }
 document.addEventListener("submit",async e=>{if(e.target.id!=="lf")return;e.preventDefault();
   const email=$("em").value.trim();
@@ -264,20 +307,20 @@ function vItin(){const it=itinById(S.id);if(!it)return`<p class="mute">This itin
   let last=null;const body=[];
   L.forEach(x=>{const d=x.service_date||"";if(d!==last){last=d;body.push(`<tr class="day"><td colspan="9">${d?ldate(d):"No date"}</td></tr>`)}
     const q=Number(x.quantity),line=q*Number(x.unit_sell),rev=it.quote_basis==="gross"?line*(1-Number(it.commission_pct)/100):line,m=rev?(rev-q*Number(x.unit_cost))/rev*100:0,a=`data-it="${x.id}"`;
-    body.push(`<tr><td><input ${a} data-k="service_date" type="date" value="${esc(x.service_date)}" class="s"><br><input ${a} data-k="start_time" type="time" value="${hm(x.start_time)}" class="s"></td><td><b>${esc(x.title)}</b><div class="small mute">${esc(x.kind)}${x.guests_bracket?" · "+esc(x.guests_bracket):""}${Number(x.season_pct)?` · <span class="chip warn">${esc(x.season_name)} +${Number(x.season_pct)}%</span>`:""}${x.price_overridden?' · <span class="chip warn">price set by hand</span>':""}${!x.product_id?" · outside catalogue":""}</div>${x.internal_notes?`<div class="small mute">${esc(x.internal_notes)}</div>`:""}</td><td><input ${a} data-k="quantity" type="number" step="any" value="${q}" class="c" style="width:60px"></td><td class="num">${eur(Number(x.unit_cost))}</td><td><input ${a} data-k="unit_sell" type="number" step="any" value="${Number(x.unit_sell)}" class="c"></td><td class="num"><b>${eur(line)}</b></td><td class="num">${line?`<span class="chip ${m>=30?"ok":m>=25?"warn":"bad"}">${m.toFixed(0)}%</span>`:""}</td><td><label class="small"><input ${a} data-k="optional" type="checkbox"${x.optional?" checked":""}> optional</label></td><td class="num small"><a href="#" data-act="i-det" data-id="${x.id}">Details</a> · <a href="#" data-act="i-del" data-id="${x.id}">Remove</a></td></tr>`);
+    body.push(`<tr><td><input ${a} data-k="service_date" type="date" value="${esc(x.service_date)}" class="s"><br><input ${a} data-k="start_time" type="time" value="${hm(x.start_time)}" class="s"></td><td><b>${esc(x.title)}</b><div class="small mute">${esc(x.kind)}${x.guests_bracket?" · "+esc(x.guests_bracket):""}${Number(x.season_pct)?` · <span class="chip warn">${esc(x.season_name)} +${Number(x.season_pct)}%</span>`:""}${x.price_overridden?' · <span class="chip warn">price set by hand</span>':""}${!x.product_id?" · outside catalogue":""}</div>${x.internal_notes?`<div class="small mute">${esc(x.internal_notes)}</div>`:""}</td><td><input ${a} data-k="quantity" type="number" step="any" value="${q}" class="c" style="width:60px"></td><td class="num">${eur(Number(x.unit_cost))}</td><td><input ${a} data-k="unit_sell" type="number" step="any" value="${Number(x.unit_sell)}" class="c"></td><td class="num"><b>${eur(line)}</b></td><td class="num">${line?`<span class="chip ${x.kind==="lodging"||m>=30?"ok":m>=25?"warn":"bad"}">${m.toFixed(0)}%</span>`:""}</td><td><label class="small"><input ${a} data-k="optional" type="checkbox"${x.optional?" checked":""}> optional</label></td><td class="num small"><a href="#" data-act="i-det" data-id="${x.id}">Details</a> · <a href="#" data-act="i-del" data-id="${x.id}">Remove</a></td></tr>`);
     if(S.det===x.id)body.push(`<tr class="d"><td colspan="9"><div class="grid"><label>Type<select data-d="kind">${KINDS.map(k=>opt(k,x.kind)).join("")}</select></label><label>Title<input data-d="title" value="${esc(x.title)}"></label><label>Unit cost<input data-d="unit_cost" type="number" step="any" value="${Number(x.unit_cost)}"></label>${DETAILS.map(([k,l,ty])=>ty==="area"?`<label class="wide">${l}<textarea data-d="${k}" rows="2">${esc(x[k])}</textarea></label>`:`<label>${l}<input data-d="${k}" type="${ty||"text"}" value="${esc(ty==="time"?hm(x[k]):x[k])}"></label>`).join("")}</div><p><button class="pri" data-act="i-det-save" data-id="${x.id}">Save details</button></p></td></tr>`)});
   const groups={};L.filter(x=>!x.optional).forEach(x=>{const g=x.quote_group||"Other";groups[g]=(groups[g]||0)+Number(x.quantity)*Number(x.unit_sell)});
   return h+`<div style="margin-top:14px">${tbl(["Date and time","Item","Qty","Unit cost","Unit price","Line total","Margin","",""],body)}</div><p class="small mute" style="margin-top:10px">By group: ${Object.entries(groups).map(([g,v])=>esc(g)+" "+eur(v)).join(" · ")}. Optional items are not in the grand total.</p>`}
 
 function vView(){const it=itinById(S.id);if(!it)return`<p class="mute">This itinerary was not found.</p>`;
   const f=fileById(it.file_id)||{},t=totals(it),L=it.itinerary_item,ph=x=>(D.products.find(p=>p.id===x.product_id)?.product_photo||[]).slice().sort((a,b)=>a.sort_order-b.sort_order)[0]?.url;
-  const cover=L.map(ph).find(Boolean),days=[...new Set(L.map(x=>x.service_date||""))];
+  const ttl=it.is_sample?it.name:f.travellers||it.name,cover=L.map(ph).find(Boolean),days=[...new Set(L.map(x=>x.service_date||""))];
   let h=`<p class="small noprint"><a href="#itin/${it.id}">← Back to the builder</a> · <a href="#" data-act="print">Print or save as PDF</a></p><div class="cv">
-  <div class="cover"${cover?` style="background-image:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.55)),url('${esc(cover)}')"`:""}><div class="eyebrow">${esc((f.countries||[]).join(" · ")||"Private itinerary")}</div><div class="ctitle">${esc(it.is_sample?it.name:f.travellers||it.name)}</div><div class="csub">${f.travel_start?fdate(f.travel_start)+(f.travel_end?" to "+fdate(f.travel_end):""):""}${it.guests?" · "+it.guests+" guests":""}</div></div>
+  <div class="cover">${cover?`<img class="cph" src="${esc(cover)}" alt="">`:`<div class="cband"><i style="flex:42;background:var(--charcoal)"></i><i style="flex:14;background:var(--terracotta)"></i><i style="flex:8;background:var(--accent)"></i><i style="flex:18;background:var(--peach)"></i><i style="flex:14;background:var(--sand)"></i></div>`}<div class="covertext"><div class="eyebrow">${esc((f.countries||[]).join(" · ")||"Private itinerary")}</div><div class="ctitle">${esc(ttl)}${/[.!?]$/.test(ttl)?"":"."}</div><div class="trule"></div><div class="csub">${f.travel_start?fdate(f.travel_start)+(f.travel_end?" to "+fdate(f.travel_end):""):""}${f.travel_start&&it.guests?" · ":""}${it.guests?it.guests+" guests":""}</div></div></div>
   ${it.intro?`<div class="cintro">${esc(it.intro)}</div>`:""}`;
   days.forEach((d,n)=>{h+=`<section class="cday"><div class="dnum">Day ${n+1}</div><h3>${d?ldate(d):"Date to confirm"}</h3>`+L.filter(x=>(x.service_date||"")===d).map(x=>{const u=ph(x);
     return`<div class="citem">${u?`<img src="${esc(u)}" alt="">`:""}<div><div class="ctime">${hm(x.start_time)}${x.end_time?" to "+hm(x.end_time):""}${x.optional?" · Optional":""}</div><h4>${esc(x.title)}</h4>${x.description?`<p>${esc(x.description)}</p>`:""}${x.pickup?`<p class="small mute">Pick up: ${esc(x.pickup)}</p>`:""}${x.dropoff?`<p class="small mute">Drop off: ${esc(x.dropoff)}</p>`:""}${x.optional?`<p class="small mute">Optional, ${eur(Number(x.quantity)*Number(x.unit_sell))}, not in the grand total.</p>`:""}</div></div>`}).join("")+`</section>`});
-  return h+`<section class="cprice"><div class="dnum">Investment</div><h3>Grand total: ${eur(t.sell)}</h3><p class="small mute">For ${it.guests} guests, in euro.</p><p><b>Not included:</b> ${esc(it.not_included||"Flights, travel insurance, meals and drinks unless listed, gratuities and personal expenses.")}</p></section></div>`}
+  return h+`<section class="cprice"><div class="dnum">Investment</div><h3>Grand total <span>${eur(t.sell)}</span></h3><p class="small mute">For ${it.guests} guests, in euro.</p><p><b>Not included:</b> ${esc(it.not_included||"Flights, travel insurance, meals and drinks unless listed, gratuities and personal expenses.")}</p></section></div>`}
 
 function prodExtra(p){const ph=(p.product_photo||[]).slice().sort((a,b)=>a.sort_order-b.sort_order);
   return`<div class="grid" style="margin-top:12px"><label class="wide">Description for the itinerary<textarea id="pd-${p.id}" rows="3"${me.role==="admin"?"":" disabled"}>${esc(p.description)}</textarea></label></div>${me.role==="admin"?`<p><button data-act="p-desc" data-id="${p.id}">Save description</button></p>`:""}
