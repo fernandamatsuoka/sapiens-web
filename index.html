@@ -113,6 +113,9 @@ tr.day td{background:var(--sand);font:300 13px/1.3 var(--futura);letter-spacing:
 .cmt{border-top:1px solid var(--rule);padding:10px 0}td input:not(.c):not(.s):not([type=checkbox]),td select{width:100%;min-width:90px}
 .sect{margin-top:10px;padding-top:12px;border-top:1px solid var(--rule)}.grid .sect:first-child{margin-top:0;padding-top:0;border-top:0}
 .fcard{cursor:grab}.fcard b{display:block;font-weight:500;line-height:1.35;margin:2px 0}.col{min-height:140px;padding-bottom:30px}.col.over{background:var(--sand);outline:1px dashed var(--heading)}
+.sects{display:flex;gap:22px;margin-top:18px}.sects a{font:300 20px/1.2 var(--futura);letter-spacing:1px;text-transform:uppercase;text-decoration:none;color:var(--muted2);padding-bottom:4px;border-bottom:3px solid transparent}.sects a.on{color:var(--heading);border-color:var(--accent)}
+nav{margin-top:8px}nav a.on{border-color:var(--heading)}.stat b{font-size:32px}.stats{flex-wrap:wrap}
+@media print{.sects{display:none}}
 </style>
 </head>
 <body>
@@ -171,8 +174,8 @@ function vSeasons(){return tbl(["Season","Type","From","To","Countries","Applies
 function vHotels(){return`<p class="intro">Hotels are priced from the rate obtained and the online reference. This list holds the commission deals.</p>`+tbl(["Hotel","City","Best rate type","Commission to Sapiens","Notes"],D.deals.map(d=>`<tr><td><b>${esc(d.hotel?.name||"Programme wide")}</b></td><td>${esc(d.hotel?.city||"")}</td><td>${esc(d.rate_type)}</td><td>${d.commission_pct!=null?Number(d.commission_pct)+"%":"net rate"}</td><td class="small mute">${esc(d.notes||"")}</td></tr>`))}
 function vRules(){return`<p class="intro">The pricing rules the system applies. Only admins can change them.</p>`+tbl(["Rule","Setting"],D.rules.map(r=>`<tr><td style="white-space:nowrap"><b>${esc(r.label)}</b></td><td class="small"><code>${esc(JSON.stringify(r.value))}</code></td></tr>`))}
 function vReview(){const nb=below();return`<div class="bar">${modeSel()}</div><h2>Rows below target margin</h2><p class="intro">Calculated from the costs selected above. "NETT at target" is the cost divided by one minus the target, rounded up with the house rule.</p>`+(nb.length?tbl(["Product","Guests","Cost","NETT","Margin","Target","NETT at target"],nb.map(([p,r,c])=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(r.guests)}</td><td class="num">${eur(c.cost)}</td><td class="num">${eur(c.nett)}</td><td class="num"><span class="chip bad">${c.m.toFixed(1)}%</span></td><td class="num">${c.t}%</td><td class="num">${eur(c.sug)}</td></tr>`)):'<p class="mute">None.</p>')}
-const R={sales:vSales,bookings:vBookings,dash:vDash,all:vAll,services:vServices,day:vDay,menu:vMenu,hotellist:vHotelList,samples:vSamples,files:vFiles,file:vFile,itin:vItin,view:vView,products:vProducts,costs:vCosts,suppliers:vSuppliers,seasons:vSeasons,hotels:vHotels,rules:vRules,review:vReview};
-const view=()=>{const h=location.hash.slice(1).split("/");S.id=h[1]||null;return R[h[0]]?h[0]:"dash"};
+const R={sales:vSales,bookings:vBookings,dash:vFDash,fdash:vFDash,sdash:vSDash,all:vAll,services:vServices,day:vDay,menu:vMenu,hotellist:vHotelList,samples:vSamples,files:vFiles,file:vFile,itin:vItin,view:vView,products:vProducts,costs:vCosts,suppliers:vSuppliers,seasons:vSeasons,hotels:vHotels,rules:vRules,review:vReview};
+const view=()=>{const h=location.hash.slice(1).split("/");S.id=h[1]||null;return R[h[0]]?h[0]:"fdash"};
 
 function render(keep){
   const v=view();
@@ -469,12 +472,14 @@ document.addEventListener("change",async e=>{const t=e.target;
     if(await run(sb.from("product_photo").insert({product_id:p.id,url,storage_path:path,sort_order:(p.product_photo||[]).length,added_by:me.id}))){await load();S.note="Photo added to "+p.name+".";render()}}});
 
 /* ---------- Team spaces: Operations and Products ---------- */
-const SPACES={ops:["Operations",[["dash","Dashboard"],["sales","Sales pipeline"],["bookings","Bookings pipeline"],["all","All files"],["services","Services"],["day","Per day"]]],
+const SPACES={ops:["Operations",[["fdash","Files dashboard","files"],["sales","Sales pipeline","files"],["bookings","Bookings pipeline","files"],["all","All files","files"],["sdash","Services dashboard","services"],["services","All services","services"],["day","Services per day","services"]]],
   prod:["Products",[["menu","Menu of tours"],["hotellist","Hotel list"],["samples","Sample itineraries"],["products","Prices and margins"],["costs","Cost blocks"],["suppliers","Suppliers"],["seasons","Seasons"],["rules","Rules"],["review","To review"]]]};
 const spaceOf=v=>["file","itin","view"].includes(v)?(itinById(S.id)?.is_sample?"prod":"ops"):SPACES.prod[1].some(x=>x[0]===v)||v==="hotels"?"prod":"ops";
 const pipeOf=f=>f&&BOOKED.includes(f.status)?"bookings":"sales";
 const subOf=v=>v==="files"?"sales":v==="file"?pipeOf(fileById(S.id)):["itin","view"].includes(v)?(itinById(S.id)?.is_sample?"samples":pipeOf(fileById(itinById(S.id)?.file_id))):v==="hotels"?"hotellist":v;
-const navHtml=v=>{const sp=spaceOf(v),sub=subOf(v);return`<div class="spaces">${Object.entries(SPACES).map(([k,[l,t]])=>`<a href="#${t[0][0]}" class="${k===sp?"on":""}">${l}</a>`).join("")}</div><nav>${SPACES[sp][1].map(([k,l])=>`<a href="#${k}" class="${k===sub?"on":""}">${l}</a>`).join("")}</nav>`};
+const SECTS=[["files","Files"],["services","Services"]];
+const navHtml=v=>{const sp=spaceOf(v),sub=subOf(v)==="dash"?"fdash":subOf(v),tabs=SPACES[sp][1],sec=tabs.find(x=>x[0]===sub)?.[2]||(sp==="ops"?"files":null),shown=sec?tabs.filter(x=>x[2]===sec):tabs;
+  return`<div class="spaces">${Object.entries(SPACES).map(([k,[l,t]])=>`<a href="#${t[0][0]}" class="${k===sp?"on":""}">${l}</a>`).join("")}</div>${sp==="ops"?`<div class="sects">${SECTS.map(([k,l])=>`<a href="#${tabs.find(x=>x[2]===k)[0]}" class="${k===sec?"on":""}">${l}</a>`).join("")}</div>`:""}<nav>${shown.map(([k,l])=>`<a href="#${k}" class="${k===sub?"on":""}">${l.replace(/^(Files|Services) dashboard$/,"Dashboard").replace(/^Services per day$/,"Per day")}</a>`).join("")}</nav>`};
 const plus=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return iso(x)};
 const CLOSED=["FINALIZED","LOST"],TODO=["TO DO","NEEDS FIXING","NEED TKTs","GUIDE ON HOLD ONLY"];
 const BSTAT=["TO DO","NEEDS FIXING","GUIDE ON HOLD ONLY","BKD - HUNT FOLIO","NEED TKTs","BKD + 📆","BKD - NEED CONTACTS","BKD + PREPAID","BOOKED","RECONFIRMED","DONE","Booked by the travel agent","Cancelled","No show","Archived"];
@@ -486,18 +491,30 @@ const frow=f=>`<tr><td><a href="#file/${f.id}"><b>${esc(f.name)}</b></a></td><td
 const srow=(x,edit)=>`<tr><td>${x.service_date?fdate(x.service_date):'<span class="mute">no date</span>'}</td><td>${hm(x.start_time)}${x.end_time?" to "+hm(x.end_time):""}</td><td><a href="#file/${x.file.id}">${esc(x.file.name)}</a></td><td><b>${esc(x.title)}</b>${x.pickup?`<div class="small mute">Pick up: ${esc(x.pickup)}</div>`:""}</td><td class="small">${esc(x.kind)}</td><td>${x.it.guests}</td><td class="small">${esc(x.provider||"")}${x.confirmation_number?"<br>"+esc(x.confirmation_number):""}</td><td>${edit?`<select data-it="${x.id}" data-k="booking_status">${BSTAT.map(s=>opt(s,x.booking_status)).join("")}</select>`:bchip(x.booking_status)}</td></tr>`;
 const SHEAD=["Date","Time","File","Service","Type","Pax","Provider and confirmation","Booking status"];
 
-function vDash(){const t=today(),open=D.files.filter(f=>!CLOSED.includes(f.status)),sv=services(),up=sv.filter(x=>x.service_date&&x.service_date>=t);
+function statLink(n,l,h){return`<a class="stat" href="#${h}" style="text-decoration:none;color:inherit"><b>${n}</b><span class="mute small">${l}</span></a>`}
+function vFDash(){const t=today(),open=D.files.filter(f=>!CLOSED.includes(f.status)),pros=open.filter(f=>["TO QUOTE","QUOTED","TO FOLLOW-UP"].includes(f.status)),conf=open.filter(f=>BOOKED.includes(f.status));
   const arr=open.filter(f=>f.travel_start&&f.travel_start>=t&&f.travel_start<=plus(t,14)),inT=open.filter(f=>f.travel_start&&f.travel_start<=t&&(f.travel_end||f.travel_start)>=t);
-  const toBook=up.filter(x=>x.service_date<=plus(t,30)&&TODO.includes(x.booking_status)),soon=up.filter(x=>x.service_date<=plus(t,1));
+  const d30=plus(t,-30),d7=plus(t,-7),newF=D.files.filter(f=>(f.created_at||"").slice(0,10)>=d7),won=D.files.filter(f=>f.confirmed_on&&f.confirmed_on>=d30),lost=D.files.filter(f=>f.lost_on&&f.lost_on>=d30);
   const low=D.itins.filter(i=>!i.is_sample&&i.status!=="archived"&&fileById(i.file_id)&&!CLOSED.includes(fileById(i.file_id).status)).map(i=>[i,totals(i)]).filter(([i,x])=>x.n&&x.m<25);
-  const st=(n,l,h)=>`<a class="stat" href="#${h}" style="text-decoration:none;color:inherit"><b>${n}</b><span class="mute small">${l}</span></a>`;
-  return`<div class="stats">${st(open.length,"open files","all")}${st(open.filter(f=>f.status==="TO QUOTE").length,"to quote","files")}${st(open.filter(f=>f.status==="TO FOLLOW-UP").length,"to follow up","files")}${st(arr.length,"arriving in 14 days","all")}${st(inT.length,"in travel today","all")}${st(toBook.length,"services to book, 30 days","services")}${st(low.length,"quotes below 25%","all")}</div>
-  <h2>Today and tomorrow</h2>${soon.length?tbl(SHEAD,soon.map(x=>srow(x))):'<p class="mute">No services today or tomorrow.</p>'}
+  const owners=[...D.users.map(u=>[u.full_name,open.filter(f=>f.owner_id===u.id)]),["No owner",open.filter(f=>!f.owner_id)]].filter(o=>o[1].length);
+  const ctr={};conf.forEach(f=>(f.countries||[]).forEach(c=>ctr[c]=(ctr[c]||0)+1));
+  return`<div class="stats">${statLink(open.length,"open files","all")}${statLink(pros.length,"prospect files","sales")}${statLink(conf.length,"confirmed files","bookings")}${statLink(newF.length,"new files, past 7 days","all")}${statLink(inT.length,"in travel today","bookings")}${statLink(won.length,"confirmed, past 30 days","bookings")}${statLink(lost.length,"lost, past 30 days","sales")}</div>
+  <h2>Open files per status</h2><div class="stats">${STATUSES.filter(x=>!CLOSED.includes(x)).map(x=>statLink(open.filter(f=>f.status===x).length,x.toLowerCase(),BOOKED.includes(x)?"bookings":"sales")).join("")}</div>
+  <h2>Active files per owner</h2>${owners.length?tbl(["Owner","Prospect","Confirmed","In travel","Total"],owners.map(([n,l])=>`<tr><td><b>${esc(n)}</b></td><td>${l.filter(f=>!BOOKED.includes(f.status)).length}</td><td>${l.filter(f=>BOOKED.includes(f.status)).length}</td><td>${l.filter(f=>inT.includes(f)).length}</td><td><b>${l.length}</b></td></tr>`)):'<p class="mute">No open files yet.</p>'}
   <h2 style="margin-top:20px">Arriving in the next 14 days</h2>${arr.length?tbl(["File","Status","Travel","Pax","Owner"],arr.map(frow)):'<p class="mute">No arrivals in the next 14 days.</p>'}
-  <h2 style="margin-top:20px">Services still to book, next 30 days</h2>${toBook.length?tbl(SHEAD,toBook.map(x=>srow(x,true))):'<p class="mute">Nothing waiting to be booked.</p>'}
-  ${low.length?`<h2 style="margin-top:20px">Quotes below 25% margin on services</h2>`+tbl(["File","Itinerary","Grand total","Margin"],low.map(([i,x])=>`<tr><td>${esc(fileById(i.file_id).name)}</td><td><a href="#itin/${i.id}">${esc(i.name)}</a></td><td class="num">${eur(x.sell)}</td><td class="num">${mchip(x)}</td></tr>`)):""}
+  ${Object.keys(ctr).length?`<h2 style="margin-top:20px">Confirmed files per destination</h2><div class="stats">${Object.entries(ctr).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<div class="stat"><b>${n}</b><span class="mute small">${FLAG[c]||""} ${esc(c)}</span></div>`).join("")}</div>`:""}
+  ${low.length?`<h2 style="margin-top:20px">Quotes below 25% margin on services</h2>`+tbl(["File","Itinerary","Grand total","Margin"],low.map(([i,x])=>`<tr><td>${esc(fileById(i.file_id).name)}</td><td><a href="#itin/${i.id}">${esc(i.name)}</a></td><td class="num">${eur(x.sell)}</td><td class="num">${mchip(x)}</td></tr>`)):""}`}
+function vSDash(){const t=today(),sv=services(),up=sv.filter(x=>x.service_date&&x.service_date>=t),nd=sv.filter(x=>!x.service_date);
+  const td=up.filter(x=>x.service_date===t),tm=up.filter(x=>x.service_date===plus(t,1)),wk=up.filter(x=>x.service_date<=plus(t,7));
+  const toBook=up.filter(x=>x.service_date<=plus(t,30)&&TODO.includes(x.booking_status)),fix=up.filter(x=>x.booking_status==="NEEDS FIXING"),rec=up.filter(x=>x.service_date<=plus(t,7)&&!["RECONFIRMED","DONE","Cancelled","No show","Archived","Booked by the travel agent"].includes(x.booking_status)&&!TODO.includes(x.booking_status));
+  const notime=up.filter(x=>x.service_date<=plus(t,30)&&!x.start_time&&x.kind!=="lodging");
+  return`<div class="stats">${statLink(td.length,"services today","day")}${statLink(tm.length,"tomorrow","day")}${statLink(wk.length,"next 7 days","day")}${statLink(toBook.length,"to book, next 30 days","services")}${statLink(fix.length,"needs fixing","services")}${statLink(rec.length,"to reconfirm, next 7 days","services")}${statLink(notime.length,"no start time, next 30 days","services")}</div>
+  <h2>Upcoming services by type</h2><div class="stats">${STABS.slice(1).map(([k,n])=>`<a class="stat" href="#services" data-act="sk-go" data-id="${k}" style="text-decoration:none;color:inherit"><b>${up.filter(x=>k==="other"?["other","flight","info"].includes(x.kind):x.kind===k).length}</b><span class="mute small">${n.toLowerCase()}</span></a>`).join("")}</div>
+  <h2>Today and tomorrow</h2>${td.length+tm.length?tbl(SHEAD,[...td,...tm].map(x=>srow(x,true))):'<p class="mute">No services today or tomorrow.</p>'}
+  <h2 style="margin-top:20px">Still to book, next 30 days</h2>${toBook.length?tbl(SHEAD,toBook.map(x=>srow(x,true))):'<p class="mute">Nothing waiting to be booked.</p>'}
+  <h2 style="margin-top:20px">Booked, to reconfirm in the next 7 days</h2>${rec.length?tbl(SHEAD,rec.map(x=>srow(x,true))):'<p class="mute">Nothing to reconfirm this week.</p>'}
+  ${nd.length?`<h2 style="margin-top:20px">Services without a date</h2>`+tbl(SHEAD,nd.map(x=>srow(x,true))):""}
   <p class="small mute" style="margin-top:16px">Services come from the itinerary marked confirmed in each file. Optional items and lost files are left out.</p>`}
-
 function vAll(){const q=S.q.toLowerCase(),l=D.files.filter(f=>(S.closed||!CLOSED.includes(f.status))&&(!S.fst||f.status===S.fst)&&(!S.fown||f.owner_id===S.fown)&&(!q||f.name.toLowerCase().includes(q)||(f.travellers||"").toLowerCase().includes(q)));
   const row=f=>{const its=D.itins.filter(i=>i.file_id===f.id),c=its.find(i=>i.status==="confirmed");
     return`<tr><td>${flags(f)}</td><td><a href="#file/${f.id}"><b>${esc(f.name)}</b></a></td><td><span class="chip warn">${esc(f.status)}</span></td><td>${f.travel_start?fdate(f.travel_start):""}${f.travel_end?"<br>"+fdate(f.travel_end):""}</td><td class="small">${esc(pax(f))}</td><td class="small">${esc(f.market||"")}</td><td class="small">${esc(ownerName(f))}</td><td class="small">${esc(f.payment_status||"")}</td><td>${its.length}</td><td class="num">${c?eur(totals(c).sell):""}</td></tr>`};
@@ -536,7 +553,7 @@ async function copyItin(src,head,shiftTo){const r=await run(sb.from("itinerary")
     else if(p)o.internal_notes="No catalogue price for "+head.guests+" guests. Check the price by hand.";return o});
   if(items.length&&!await run(sb.from("itinerary_item").insert(items)))return null;return r}
 Object.assign(ACT,{
-  "closed":()=>{S.closed=!S.closed;render()},"gown":()=>{S.gown=!S.gown;render()},"past":()=>{S.past=!S.past;render()},"sk":id=>{S.sk=id;render()},
+  "closed":()=>{S.closed=!S.closed;render()},"gown":()=>{S.gown=!S.gown;render()},"past":()=>{S.past=!S.past;render()},"sk":id=>{S.sk=id;render()},"sk-go":id=>{S.sk=id;location.hash="services"},
   "nf-go":()=>{S.nf=true;location.hash="sales"},
   "s-new":async()=>{const r=await run(sb.from("itinerary").insert({name:"New sample itinerary",is_sample:true,guests:2,created_by:me.id}).select().single());if(r){await loadFiles();location.hash="itin/"+r.id}},
   "it-sample":async id=>{const it=itinById(id);if(await copyItin(it,{name:it.name+" (sample)",is_sample:true,guests:it.guests,quote_basis:it.quote_basis,commission_pct:it.commission_pct,intro:it.intro,not_included:it.not_included}))refresh("Saved as a sample itinerary. You will find it under Products, Sample itineraries.")},
@@ -557,7 +574,7 @@ function vAgencies(){const q=S.q.toLowerCase(),l=D.agencies.filter(a=>!q||a.name
   <div class="card pad" style="margin-bottom:14px"><b>Add a company</b><div class="bar" style="margin:8px 0 0"><input id="a-n" placeholder="Agency name"><input id="a-h" placeholder="Host agency or consortium (optional)"><input id="a-w" placeholder="Website (optional)"><select id="a-k">${opt("agency","agency","Agency")}${opt("host","agency","Host agency or network")}</select><button class="pri" data-act="a-add">Add</button></div></div>
   <div class="bar"><input id="q" placeholder="Search a company" value="${esc(S.q)}"></div>
   ${l.length?`<div class="menu">${l.map(a=>{const u=logoOf(a),n=D.files.filter(f=>f.agency_id===a.id||f.host_agency_id===a.id).length;return`<div class="mcard"><div class="lbox">${u?`<img src="${esc(u)}" alt="${esc(a.name)} logo">`:'<span class="mute small">logo to add</span>'}</div><div class="mb"><b>${esc(a.name)}</b>${a.kind==="host"?' <span class="chip ok">host</span>':""}<div class="small mute">${a.host_agency?"usually with "+esc(a.host_agency):""}${a.host_agency&&n?" · ":""}${n?n+" file"+(n>1?"s":""):""}</div><label class="small" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--accent)">${u?"Replace logo":"Upload logo"}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo="${a.id}" hidden></label></div></div>`}).join("")}</div>`:'<p class="mute">No companies yet. Add the first one above.</p>'}`}
-R.agencies=vAgencies;SPACES.ops[1].push(["agencies","Agencies and logos"]);
+R.agencies=vAgencies;SPACES.ops[1].splice(4,0,["agencies","Companies and logos","files"]);
 ACT["a-add"]=async()=>{const n=$("a-n").value.trim();if(!n){S.note="Please enter the agency name.";return render()}
   if(D.agencies.some(a=>a.name.toLowerCase()===n.toLowerCase())){S.note=n+" is already in the list. Please use the existing entry.";return render()}
   if(await run(sb.from("agency").insert({name:n,host_agency:$("a-h").value.trim()||null,website:$("a-w").value.trim()||null,kind:$("a-k").value,created_by:me.id}))){await load();S.note=n+" added. You can upload its logo now.";render()}};
