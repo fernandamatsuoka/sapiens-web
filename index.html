@@ -132,7 +132,7 @@ const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Stri
 const today=()=>iso(new Date());
 const GORDER=["1–2","3–4","5–6","7–8","9–10","per person","per hour"];
 const VIEWS=[["files","Files"],["products","Products"],["costs","Cost blocks"],["suppliers","Suppliers"],["seasons","Seasons"],["hotels","Hotel deals"],["rules","Rules"],["review","To review"]];
-let me=null,D=null,S={fown:"",gown:false,drag:null,log:null,closed:false,past:false,sk:"",fst:"",dfrom:"",nf:false,det:null,id:null,lastP:null,lastD:null,q:"",fc:"",fs:"",open:null,mode:"plan",hist:null,note:""};
+let me=null,D=null,S={fdest:"",fown:"",gown:false,drag:null,log:null,closed:false,past:false,sk:"",fst:"",dfrom:"",nf:false,det:null,id:null,lastP:null,lastD:null,q:"",fc:"",fs:"",open:null,mode:"plan",hist:null,note:""};
 
 function currentRate(b){const t=today();
   const ok=(b.cost_rate||[]).filter(r=>r.valid_from<=t&&(!r.valid_to||r.valid_to>=t)).sort((a,c)=>c.valid_from.localeCompare(a.valid_from));
@@ -275,7 +275,7 @@ async function refresh(note){try{await loadFiles()}catch(e){S.note="The data cou
 
 const FLAG={Netherlands:"🇳🇱",Belgium:"🇧🇪",Luxembourg:"🇱🇺",Iceland:"🇮🇸",Denmark:"🇩🇰",Norway:"🇳🇴",Sweden:"🇸🇪",Finland:"🇫🇮",Germany:"🇩🇪",France:"🇫🇷",England:"🇬🇧",Scotland:"🇬🇧",Spain:"🇪🇸",Italy:"🇮🇹",Portugal:"🇵🇹",Greece:"🇬🇷","Czech Republic":"🇨🇿",Japan:"🇯🇵",Brazil:"🇧🇷",Chile:"🇨🇱","South Africa":"🇿🇦",Kenya:"🇰🇪",India:"🇮🇳"};
 const flags=f=>(f.countries||[]).map(c=>FLAG[c]||"").join(" ");
-const SALES=["TO QUOTE","QUOTED","TO FOLLOW-UP","LOST"],BOOKED=["PENDING PAYMENT","BOOK ESSENTIALS","BOOK FINAL ITEMS","TO RECONFIRM","TRAVEL DOCS SENT","RECONFIRMED","IN TRAVEL","SEND TRAVEL REPORT","FINALIZED"];
+const SALES=["TO QUOTE","QUOTED","TO FOLLOW-UP"],BOOKED=["PENDING PAYMENT","BOOK ESSENTIALS","BOOK FINAL ITEMS","TO RECONFIRM","TRAVEL DOCS SENT","RECONFIRMED","IN TRAVEL","SEND TRAVEL REPORT","FINALIZED"];
 const ownerName=f=>D.users.find(u=>u.id===f.owner_id)?.full_name.split(" ")[0]||"";
 function fcard(f){const its=D.itins.filter(i=>i.file_id===f.id),c=its.find(i=>i.status==="confirmed"),best=c||its[its.length-1],hs=f.hotels||[];
   return`<a class="fcard" href="#file/${f.id}" draggable="true" data-fid="${f.id}"><div class="small">${flags(f)}</div><b>${esc(f.name)}</b>
@@ -283,8 +283,8 @@ function fcard(f){const its=D.itins.filter(i=>i.file_id===f.id),c=its.find(i=>i.
   ${pax(f)?`<div class="small mute">${esc(pax(f))}</div>`:""}${hs.length?`<div class="small mute">${esc(hs[0])}${hs.length>1?" +"+(hs.length-1):""}</div>`:""}
   <div class="small mute">${[f.market,ownerName(f)].filter(Boolean).map(esc).join(" · ")}</div>
   ${best&&best.itinerary_item.length?`<div class="small">${eur(totals(best).sell)} <span class="mute">${c?"confirmed":"quoted"}</span></div>`:""}${f.payment_status&&BOOKED.includes(f.status)?`<div><span class="chip ${f.payment_status==="Fully Paid"?"ok":"warn"}">${esc(f.payment_status)}</span></div>`:""}</a>`}
-function board(cols,title){const q=S.q.toLowerCase(),list=D.files.filter(f=>(!S.fown||f.owner_id===S.fown)&&(!q||f.name.toLowerCase().includes(q)||(f.travellers||"").toLowerCase().includes(q)));
-  let h=`<div class="bar"><input id="q" placeholder="Search a file or traveller" value="${esc(S.q)}"><select id="fown">${opt("",S.fown,"All owners")}${D.users.map(u=>opt(u.id,S.fown,u.full_name)).join("")}</select><button class="pri" data-act="nf-toggle">New file</button></div><p class="small mute" style="margin-top:-4px">Drag a card to another column to change its status.</p>`;
+function board(cols,title){const q=S.q.toLowerCase(),list=D.files.filter(f=>(!S.fown||f.owner_id===S.fown)&&(!S.fdest||(f.countries||[]).includes(S.fdest))&&(!q||f.name.toLowerCase().includes(q)||(f.travellers||"").toLowerCase().includes(q)));
+  let h=`<div class="bar"><input id="q" placeholder="Search a file or traveller" value="${esc(S.q)}"><select id="fown">${opt("",S.fown,"All owners")}${D.users.map(u=>opt(u.id,S.fown,u.full_name)).join("")}</select><select id="fdest">${opt("",S.fdest,"All destinations")}${[...new Set(D.files.flatMap(f=>f.countries||[]))].sort().map(c=>opt(c,S.fdest,(FLAG[c]||"")+" "+c)).join("")}</select><button class="pri" data-act="nf-toggle">New file</button></div><p class="small mute" style="margin-top:-4px">Drag a card to another column to change its status.${cols===SALES?" A file is marked lost from its status field on the file page.":""}</p>`;
   if(S.nf)h+=NEWFORM();
   return h+`<div class="board">`+cols.map(s=>{const l=list.filter(f=>f.status===s);return`<div class="col" data-col="${s}"><div class="colh">${esc(s)} <span class="mute">${l.length}</span></div>${l.map(fcard).join("")}</div>`}).join("")+`</div>`}
 function vSales(){return board(SALES)}
@@ -515,12 +515,12 @@ function vSDash(){const t=today(),sv=services(),up=sv.filter(x=>x.service_date&&
   <h2 style="margin-top:20px">Booked, to reconfirm in the next 7 days</h2>${rec.length?tbl(SHEAD,rec.map(x=>srow(x,true))):'<p class="mute">Nothing to reconfirm this week.</p>'}
   ${nd.length?`<h2 style="margin-top:20px">Services without a date</h2>`+tbl(SHEAD,nd.map(x=>srow(x,true))):""}
   <p class="small mute" style="margin-top:16px">Services come from the itinerary marked confirmed in each file. Optional items and lost files are left out.</p>`}
-function vAll(){const q=S.q.toLowerCase(),l=D.files.filter(f=>(S.closed||!CLOSED.includes(f.status))&&(!S.fst||f.status===S.fst)&&(!S.fown||f.owner_id===S.fown)&&(!q||f.name.toLowerCase().includes(q)||(f.travellers||"").toLowerCase().includes(q)));
+function vAll(){const q=S.q.toLowerCase(),l=D.files.filter(f=>(S.closed||!CLOSED.includes(f.status))&&(!S.fst||f.status===S.fst)&&(!S.fown||f.owner_id===S.fown)&&(!S.fdest||(f.countries||[]).includes(S.fdest))&&(!q||f.name.toLowerCase().includes(q)||(f.travellers||"").toLowerCase().includes(q)));
   const row=f=>{const its=D.itins.filter(i=>i.file_id===f.id),c=its.find(i=>i.status==="confirmed");
     return`<tr><td>${flags(f)}</td><td><a href="#file/${f.id}"><b>${esc(f.name)}</b></a></td><td><span class="chip warn">${esc(f.status)}</span></td><td>${f.travel_start?fdate(f.travel_start):""}${f.travel_end?"<br>"+fdate(f.travel_end):""}</td><td class="small">${esc(pax(f))}</td><td class="small">${esc(f.market||"")}</td><td class="small">${esc(ownerName(f))}</td><td class="small">${esc(f.payment_status||"")}</td><td>${its.length}</td><td class="num">${c?eur(totals(c).sell):""}</td></tr>`};
   const head=["","File","Status","Travel","Party","Market","Owner","Payment","Itineraries","Confirmed total"];
   const groups=S.gown?[...D.users.map(u=>[u.full_name,l.filter(f=>f.owner_id===u.id)]),["No owner",l.filter(f=>!f.owner_id)]].filter(g=>g[1].length):[["",l]];
-  return`<div class="bar"><input id="q" placeholder="Search a file or traveller" value="${esc(S.q)}"><select id="fst">${opt("",S.fst,"All statuses")}${STATUSES.map(s=>opt(s,S.fst)).join("")}</select><select id="fown">${opt("",S.fown,"All owners")}${D.users.map(u=>opt(u.id,S.fown,u.full_name)).join("")}</select><button data-act="gown" class="${S.gown?"pri":""}">Group by owner</button><button data-act="closed">${S.closed?"Hide":"Show"} finalized and lost</button><button class="pri" data-act="nf-go">New file</button></div>
+  return`<div class="bar"><input id="q" placeholder="Search a file or traveller" value="${esc(S.q)}"><select id="fst">${opt("",S.fst,"All statuses")}${STATUSES.map(s=>opt(s,S.fst)).join("")}</select><select id="fown">${opt("",S.fown,"All owners")}${D.users.map(u=>opt(u.id,S.fown,u.full_name)).join("")}</select><select id="fdest">${opt("",S.fdest,"All destinations")}${[...new Set(D.files.flatMap(f=>f.countries||[]))].sort().map(c=>opt(c,S.fdest,(FLAG[c]||"")+" "+c)).join("")}</select><button data-act="gown" class="${S.gown?"pri":""}">Group by owner</button><button data-act="closed">${S.closed?"Hide":"Show"} finalized and lost</button><button class="pri" data-act="nf-go">New file</button></div>
   ${l.length?groups.map(([n,g])=>(n?`<h2 style="margin-top:18px">${esc(n)} <span class="mute small">${g.length} file${g.length===1?"":"s"}</span></h2>`:"")+tbl(head,g.map(row))).join(""):'<p class="mute">No files match.</p>'}`}
 
 function vServices(){const t=today(),l=services().filter(x=>(S.past||!x.service_date||x.service_date>=t)&&(!S.sk||(S.sk==="other"?["other","flight","info"].includes(x.kind):x.kind===S.sk)));
@@ -563,7 +563,7 @@ Object.assign(ACT,{
   "h-add":async()=>{const n=$("h-n").value.trim();if(!n){S.note="Please enter the hotel name.";return render()}
     if(await run(sb.from("hotel").insert({name:n,city:$("h-c").value.trim()||null,country:$("h-k").value}))){await load();S.note=n+" added to the hotel list.";render()}}});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.f==="agency_id"){const a=D.agencies.find(x=>x.name.toLowerCase()===t.value.trim().toLowerCase()),h=a&&D.agencies.find(x=>x.name===a.host_agency),sel=document.querySelector('[data-f="host_agency_id"]');if(h&&sel&&!sel.value)sel.value=h.name}
-  if(t.id==="fst"){S.fst=t.value;render()}else if(t.id==="fown"){S.fown=t.value;render()}else if(t.id==="dfrom"){S.dfrom=t.value;render()}});
+  if(t.id==="fst"){S.fst=t.value;render()}else if(t.id==="fown"){S.fown=t.value;render()}else if(t.id==="fdest"){S.fdest=t.value;render()}else if(t.id==="dfrom"){S.dfrom=t.value;render()}});
 
 /* ---------- Agencies and logo bank ---------- */
 const OWNBRAND=["B2C","Agent","Press"];
