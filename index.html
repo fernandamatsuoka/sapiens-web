@@ -707,7 +707,7 @@ document.addEventListener("change",async e=>{const t=e.target;
 
 /* ---------- Team spaces: Operations and Products ---------- */
 const SPACES={ops:["Operations",[["fdash","General dashboard","files"],["tdash","In travel and arriving","files"],["sales","Sales pipeline","files"],["bookings","Bookings pipeline","files"],["all","All files","files"],["sdash","Services dashboard","services"],["services","All services","services"],["day","Services per day","services"]]],
-  prod:["Products",[["menu","Tours & experiences"],["hotellist","Hotel list"],["places","Destinations"],["restaurants","Restaurants"],["samples","Sample itineraries"],["products","Prices and margins"],["costs","Cost blocks"],["suppliers","Suppliers"],["seasons","Seasons"],["rules","Rules"],["review","To review"]]]};
+  prod:["Products",[["places","Destinations"],["menu","Tours & experiences"],["hotellist","Hotel list"],["restaurants","Restaurants"],["samples","Sample itineraries"],["products","Prices and margins"],["costs","Cost blocks"],["suppliers","Suppliers"],["seasons","Seasons"],["rules","Rules"],["review","To review"]]]};
 const spaceOf=v=>["file","itin","view"].includes(v)?(itinById(S.id)?.is_sample?"prod":"ops"):SPACES.prod[1].some(x=>x[0]===v)||v==="hotels"?"prod":"ops";
 const pipeOf=f=>f&&BOOKED.includes(f.status)?"bookings":"sales";
 const subOf=v=>v==="files"?"sales":v==="file"?pipeOf(fileById(S.id)):["itin","view"].includes(v)?(itinById(S.id)?.is_sample?"samples":pipeOf(fileById(itinById(S.id)?.file_id))):v==="hotels"?"hotellist":v==="placeadmin"?"places":v;
