@@ -481,8 +481,8 @@ const PALIAS={hague:"the hague","den haag":"the hague",lisse:"keukenhof",brugge:
 const cap=n=>n.replace(/(^|[\s-])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase());
 function routeMap(m,X,fd){const G=window.GEO;if(!G)return"";const L=m.items||[],bases=[],visits=[];
   const stay=L.filter(x=>x.kind==="lodging");
-  (stay.length?stay:L).forEach(x=>{const pl=placeOf(x.city)||placeOf(stay.length?x.location:null)||(!stay.length?placeOf(x.location)||placeOf(x.title):null);if(pl&&(!bases.length||bases[bases.length-1].k!==pl[0]))bases.push({k:pl[0],c:pl[1],d:x.service_date})});
-  if(stay.length)L.filter(x=>x.kind!=="lodging"&&x.kind!=="flight").forEach(x=>{const b=bases.filter(b=>!b.d||!x.service_date||b.d<=x.service_date).pop()||bases[0],seen=new Set();[x.city,x.location,x.title,x.dropoff].forEach(t=>{String(t||"").split(/[,&|/]| and | to /).forEach(part=>{const pl=placeOf(part.trim());if(pl&&!seen.has(pl[0])&&!bases.some(q=>q.k===pl[0])&&!visits.some(v=>v.k===pl[0])){seen.add(pl[0]);visits.push({k:pl[0],c:pl[1],b})}})})});
+  (stay.length?stay:L).forEach(x=>{const pl=placeOf(x.city)||placeOf(stay.length?x.location:null)||(!stay.length?placeOf(x.location)||placeOf(x.title):null);if(pl&&(stay.length?(!bases.length||bases[bases.length-1].k!==pl[0]):!bases.length))bases.push({k:pl[0],c:pl[1],d:stay.length?x.service_date:null})});
+  L.filter(x=>x.kind!=="lodging"&&x.kind!=="flight").forEach(x=>{const b=bases.filter(b=>!b.d||!x.service_date||b.d<=x.service_date).pop()||bases[0],seen=new Set();[x.city,x.location,x.title,x.dropoff].forEach(t=>{String(t||"").split(/[,&|/]| and | to /).forEach(part=>{const pl=placeOf(part.trim());if(pl&&!seen.has(pl[0])&&!bases.some(q=>q.k===pl[0])&&!visits.some(v=>v.k===pl[0])){seen.add(pl[0]);visits.push({k:pl[0],c:pl[1],b})}})})});
   const pts=bases.concat(visits);if(!pts.length)return"";
   let x0=Math.min(...pts.map(p=>p.c[0])),x1=Math.max(...pts.map(p=>p.c[0])),y0=Math.min(...pts.map(p=>p.c[1])),y1=Math.max(...pts.map(p=>p.c[1]));
   const W=900,H=560,latc=(y0+y1)/2,kx=Math.cos(latc*Math.PI/180);let sx=Math.max((x1-x0)*kx,.9),sy=Math.max(y1-y0,.6);
