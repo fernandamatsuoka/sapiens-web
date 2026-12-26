@@ -229,6 +229,7 @@ button:hover{border-color:var(--accent)}button.pri:hover{background:var(--headin
 
 @media screen{.itd .glancepage,.itd .mappage,.itd .accompage,.itd .citysection,.itd .conditions{border-top:1px solid #d9d2c5;margin-top:56px;padding-top:48px}.itd .citysection .sp-sec+.sp-sec{border-top:1px solid #d9d2c5;margin-top:40px;padding-top:30px}.itd .act+.act{border-top:1px solid #e3ded3;margin-top:22px;padding-top:22px}.itd .hotelblk+.hotelblk{border-top:1px solid #e3ded3;margin-top:24px;padding-top:24px}.itd .optrow{border-bottom:1px solid #e3ded3}.itd .stay{border-top:1px solid #e3ded3}}
 @media print{.itd .act+.act,.itd .hotelblk+.hotelblk{border-top:0}.itd .optrow{border-bottom:0}}
+.dmlk{fill:#E6EDF0;stroke:#C9B89C;stroke-width:.7}
 </style>
 </head>
 <body>
@@ -914,8 +915,9 @@ const GKI={plane:"M3 12l18-8-6 17-3-7z M12 14l4-5",train:"M8 3h8a3 3 0 013 3v9a3
 const gkKey=(l,sec)=>{const t=(l||"").toLowerCase(),u=(sec||"").toLowerCase();return/event/.test(u)?"cal":/symbol/.test(u)?"tulip":/pack/.test(t+u)?"bag":/\bair\b|flight|airport/.test(t)?"plane":/train|rail/.test(t)?"train":/visa|passport|entry/.test(t)?"visa":/currency|money|payment/.test(t)?"euro":/volt|plug|electric/.test(t)?"plug":/language/.test(t)?"talk":/number|emergency|phone/.test(t)?"phone":/weather|climate|spring|summer|autumn|winter|all year|when to/.test(t)?"sun":/tipping|^tips?\b/.test(t)?"coin":/event|festival/.test(t)?"cal":/symbol|tulip/.test(t)?"tulip":/holland|kingdom|country/.test(t)?"flag":sec===0?"pin":"info"},gkIcon=k=>`<svg class="gki" viewBox="0 0 24 24" aria-hidden="true"><path d="${GKI[k]||GKI.info}"/></svg>`;
 const REGLAB={Netherlands:1,Belgium:1,Iceland:1},RIDGE=[[[-22.7,63.82],[-21.4,64.02],[-21.05,64.27],[-20.3,64.75],[-19.6,65.0]],[[-20.3,63.4],[-19.4,63.75],[-18.6,64.1],[-17.5,64.55],[-16.75,65.05],[-16.8,65.7],[-16.6,66.25]]];
 function regLayer(hl,P,f){const R=window.REG||{};let a="",t="";const pth=r=>"M"+r.map(c=>P(c).map(f).join(",")).join("L");
-  hl.forEach(n=>(R[n]||[]).forEach(x=>{a+=`<path class="dmh" d="${x.r.map(r=>pth(r)+"Z").join("")}"/>`;if(REGLAB[n]&&x.n){const[u,v]=P(x.c);t+=`<text class="dmr" x="${f(u)}" y="${f(v)}" text-anchor="middle">${esc(x.n)}</text>`}}));
-  if(hl.includes("Netherlands")&&R.Netherlands){a+=`<path class="dmd" d="${pth([[5.04,52.93],[5.33,53.07]])}"/><path class="dmd" d="${pth([[5.29,52.7],[5.44,52.52]])}"/>`;const[u,v]=P([5.38,52.8]);t+=`<text class="dmw" x="${f(u)}" y="${f(v)}" text-anchor="middle">IJsselmeer</text>`}
+  hl.forEach(n=>(R[n]||[]).forEach(x=>{a+=`<path class="dmh" d="${x.r.map(r=>pth(r)+"Z").join("")}"/>`;if(REGLAB[n]&&x.n){const[u,v]=P(x.n==="Flevoland"?[5.62,52.42]:x.c);t+=`<text class="dmr" x="${f(u)}" y="${f(v)}" text-anchor="middle">${esc(x.n)}</text>`}}));
+  hl.forEach(n=>((window.LAKES||{})[n]||[]).forEach(poly=>{a+=`<path class="dmlk" fill-rule="evenodd" d="${poly.map(r=>pth(r)+"Z").join("")}"/>`}));
+  if(hl.includes("Netherlands")&&R.Netherlands){a+=`<path class="dmd" d="${pth([[5.04,52.93],[5.33,53.07]])}"/><path class="dmd" d="${pth([[5.29,52.7],[5.44,52.52]])}"/>`;const[u,v]=P([5.38,52.8]);t+=`<text class="dmw" x="${f(u)}" y="${f(v)}" text-anchor="middle">IJsselmeer</text>`;const[u2,v2]=P([5.13,52.56]);t+=`<text class="dmw" x="${f(u2)}" y="${f(v2)}" text-anchor="middle">Markermeer</text>`}
   if(hl.includes("Iceland")){a+=RIDGE.map(r=>`<path class="dmt" d="${pth(r)}"/>`).join("");const[u,v]=P([-18.9,64.42]);t+=`<text class="dmtl" x="${f(u)}" y="${f(v)}" text-anchor="middle">Mid-Atlantic Ridge</text>`}
   return a+t}
 function destMap(g,pls){const G=window.GEO;if(!G)return"";const co=n=>{const k=n.toLowerCase();return PLACES[k]||PLACES[k.replace(/^the /,"")]||null},pts=pls.map(p=>({p,c:co(p.name)})).filter(x=>x.c);if(!pts.length)return"";
