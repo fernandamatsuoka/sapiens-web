@@ -494,13 +494,13 @@ function priceItem(p,guests,d,basis,comm,t,veh){const rs=rows(p);let r=rs.find(x
     return{bracket:r.guests,qty,cost:c2,nett:n2,sell:basis==="net"?n2:ru(n2/(1-comm/100)),season,veh:(cars>1?cars+"x ":"")+vname,computed:T}}
   return{bracket:r.guests,qty,cost,nett,sell,season}}
 const BM0={target:{},floor:{}};
-const BM=()=>{const r=((D.rules||[]).find(r=>r.key==="budget_markup")||{}).value;return r&&r.target&&r.floor?r:BM0},BLINE={hotels:"Hotels",cars:"Cars and airport services",guides:"Guides",boats:"Boats",tickets:"Tickets and museums",experiences:"Experiences",restaurants:"Restaurants and venues",rail:"Rail",beyond:"Partner DMC",ops:"Operational costs"},mk2mg=k=>k/(100+k)*100;
+const BM=()=>{const r=((D.rules||[]).find(r=>r.key==="budget_markup")||{}).value;if(!(r&&r.target&&r.floor))return BM0;const f=o=>{const c={...o};["transfers","cad","airport"].forEach(k=>{if(c[k]==null)c[k]=o.cars});return c};return{...r,target:f(r.target),floor:f(r.floor)}},BLINE={hotels:"Hotels",transfers:"Private transfers",cad:"Cars at disposal",airport:"Airport services",guides:"Guides",boats:"Boats",tickets:"Tickets and museums",experiences:"Experiences",restaurants:"Restaurants and venues",rail:"Rail",beyond:"Partner DMC",ops:"Operational costs"},mk2mg=k=>k/(100+k)*100;
 function lineOf(x){const T=x.service_types||[],h=l=>l.some(z=>T.includes(z));
   if(/Iceland|Norway|Sweden|Finland|Denmark/.test(x.country||""))return"beyond";
   if(x.kind==="lodging"||T.includes("Hotel"))return"hotels";if(T.includes("Boat Tour"))return"boats";if(h(["Private Guided Tour","Journey Host"]))return"guides";
-  if(h(["Private Transfer","Car at Disposal","Rental Car","Meet & Greet / Fast-Track","M&G at Train Station"]))return"cars";if(T.includes("Train Tickets")||x.kind==="rail")return"rail";
+  if(h(["Meet & Greet / Fast-Track","M&G at Train Station"]))return"airport";if(h(["Car at Disposal","Rental Car"]))return"cad";if(T.includes("Private Transfer"))return"transfers";if(T.includes("Train Tickets")||x.kind==="rail")return"rail";
   if(h(["Museum Tickets","Events Tickets","Ferry Tickets"]))return"tickets";if(h(["Restaurant Reservation","Private Dining","Venue Rent"]))return"restaurants";if(T.length)return"experiences";
-  return{transfer:"cars",tour:"guides",ticket:"tickets",restaurant:"restaurants",rail:"rail"}[x.kind]||"experiences"}
+  return{transfer:"transfers",car:"cad",airport:"airport",tour:"guides",ticket:"tickets",restaurant:"restaurants",rail:"rail"}[x.kind]||"experiences"}
 function mixMk(L){let c=0,t=0,f=0;const B=BM();L.forEach(([x,cost])=>{if(!(cost>0))return;const l=lineOf(x);c+=cost;t+=cost*(Number(B.target[l])||0)/100;f+=cost*(Number(B.floor[l])||0)/100});return c?{target:t/c*100,floor:f/c*100}:null}
 const mgCls=(x,m)=>{if(x.kind==="lodging")return"ok";const l=lineOf(x),B=BM();return m>=mk2mg(Number(B.target[l])||0)-0.05?"ok":m>=mk2mg(Number(B.floor[l])||0)-0.05?"warn":"bad"};
 function totals(it){const L=(it.itinerary_item||[]).filter(x=>!x.optional),k=it.quote_basis==="gross"?1-Number(it.commission_pct)/100:1;
