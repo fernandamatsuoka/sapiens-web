@@ -942,7 +942,7 @@ const ACT={
   "it-new":async id=>{const f=fileById(id),n=D.itins.filter(i=>i.file_id===id).length+1;
     const r=await run(sb.from("itinerary").insert({file_id:id,name:"Option "+n,guests:f.guests||2,quote_basis:f.quote_basis,commission_pct:f.commission_pct,created_by:me.id}).select().single());
     if(r){await loadFiles();location.hash="itin/"+r.id}},
-  "mail-connect":async()=>{const w=window.open("","_blank");const d=await mailCall("connect_start");if(d&&d.url){if(w)w.location=d.url;else location.href=d.url}else if(w)w.close()},
+  "mail-connect":async()=>{const w=window.open("","_blank");const d=await mailCall("connect_start");if(d&&d.url){if(w)w.location=d.url;else location.href=d.url}else{if(w)w.close();if(d&&d.connected){toast("The mailbox "+d.email+" is connected.");await loadMail()}}},
   "mail-run":async()=>{toast("Reading the mailbox.");const d=await mailCall("run");if(d)toast(d.status==="done"?"Run finished.":"Result: "+d.status);await loadMail()},
   "mail-off":async()=>{if(!confirm("Disconnect the operations mailbox? The routine stops until it is connected again."))return;if(await mailCall("disconnect"))await loadMail()},
   "mail-mode":async()=>{const r=(D.rules||[]).find(z=>z.key==="mail_routine");if(!r)return;const live=r.value.mode==="live";if(!live&&!confirm("Switch to live? From the next run the system updates the files and removes the labels in Gmail. Please switch off the old schedule first, so the two do not act on the same emails."))return;const v={...r.value,mode:live?"watch":"live"};if(await run(sb.from("pricing_rule").update({value:v}).eq("key","mail_routine"))){r.value=v;render()}},
