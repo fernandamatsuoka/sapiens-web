@@ -570,10 +570,11 @@ const FLAG={Netherlands:"🇳🇱",Belgium:"🇧🇪",Luxembourg:"🇱🇺",Icel
 const flags=f=>(f.countries||[]).map(c=>FLAG[c]||"").join(" ");
 const SALES=["TO QUOTE","QUOTED","TO FOLLOW-UP"],BOOKED=["PENDING PAYMENT","BOOK ESSENTIALS","BOOK FINAL ITEMS","TRAVEL DOCS SENT","TO RECONFIRM","RECONFIRMED","IN TRAVEL","SEND TRAVEL REPORT","FINALIZED"];
 const ownerName=f=>D.users.find(u=>u.id===f.owner_id)?.full_name.split(" ")[0]||"";
+const fuWeeks=f=>f.status==="TO FOLLOW-UP"&&f.status_since?Math.floor((Date.now()-new Date(f.status_since))/(7*864e5)):0,fuMark=f=>fuWeeks(f)>=2?`<div class="small" style="color:#B3261E;font-weight:600" title="This file has been in TO FOLLOW-UP since ${esc(String(f.status_since).slice(0,10))}">⏳ In follow-up for ${fuWeeks(f)} weeks</div>`:"";
 function fcard(f){const its=D.itins.filter(i=>i.file_id===f.id),c=its.find(i=>i.status==="confirmed"),best=c||its[its.length-1],hs=f.hotels||[];
   return`<a class="fcard" href="#file/${f.id}" draggable="true" data-fid="${f.id}"><div class="small">${flags(f)}</div><b>${esc(f.name)}</b>
   <div class="small mute">${f.travel_start?fdate(f.travel_start)+(f.travel_end?" to "+fdate(f.travel_end):""):"dates to add"}</div>
-  ${pax(f)?`<div class="small mute">${esc(pax(f))}</div>`:""}${hs.length?`<div class="small mute">${esc(hs[0])}${hs.length>1?" +"+(hs.length-1):""}</div>`:""}
+  ${fuMark(f)}${pax(f)?`<div class="small mute">${esc(pax(f))}</div>`:""}${hs.length?`<div class="small mute">${esc(hs[0])}${hs.length>1?" +"+(hs.length-1):""}</div>`:""}
   <div class="small mute">${[f.market&&esc(f.market),ownerName(f)&&oav(f)].filter(Boolean).join(" · ")}</div>
   ${best&&best.itinerary_item.length?`<div class="small">${eur(totals(best).sell)} <span class="mute">${c?"confirmed":"quoted"}</span></div>`:""}${f.payment_status&&BOOKED.includes(f.status)?`<div><span class="chip ${f.payment_status==="Fully Paid"?"ok":"warn"}">${esc(f.payment_status)}</span></div>`:""}</a>`}
 function board(cols,title){const q=S.q.toLowerCase(),list=D.files.filter(f=>(!S.fown||(S.fown==="none"?!f.owner_id:f.owner_id===S.fown))&&(!S.fdest||(f.countries||[]).includes(S.fdest))&&(!q||f.name.toLowerCase().includes(q)||(f.travellers||"").toLowerCase().includes(q)));
@@ -1279,7 +1280,7 @@ function fileChecks(f,C){const r=[];if(["LOST","FINALIZED"].includes(f.status))r
   if(hosted){const hm=fileMoney(f,sv),hb=Number(f.hosted_budget)||0;if(hb&&hm.cost>hb)r.push(["🚨","Hosted file over its cost budget: "+eur(hm.cost)+" against "+eur(hb)]);else if(!hb&&hm.cost>0)r.push(["❓","Hosted file with "+eur(hm.cost)+" of costs and no cost budget set"])}
   else if(f.payment_status==="20% Deposit Paid"&&n!=null&&n<60)r.push(["⚠️","Balance overdue: 20% deposit paid, travel in "+dys(n)]);
   else if(!hosted&&booked&&n!=null&&n<=30&&end>=t&&!["Fully Paid","Payment at Hotel"].includes(f.payment_status||""))r.push(["⚠️","Not fully paid, arriving in "+dys(n)+" ("+(f.payment_status||"no payment status")+")"]);
-  if(booked&&f.travel_start&&f.travel_start<=t&&end>=t&&f.status!=="IN TRAVEL")r.push(["⚠️","In travel today, status still "+f.status]);
+  if(booked&&f.travel_start&&f.travel_start<=t&&end>=t&&f.status!=="IN TRAVEL")r.push(["⚠️",["PENDING PAYMENT","BOOK ESSENTIALS","BOOK FINAL ITEMS"].includes(f.status)?"Arrived and still in "+f.status+". Only an admin can place this file in travel.":"In travel today, status still "+f.status]);
   if(booked&&end&&end<t&&!["SEND TRAVEL REPORT"].includes(f.status))r.push(["⚠️","Travel ended on "+fdate(end)+", status still "+f.status]);
   if(SALES.includes(f.status)&&f.travel_start&&f.travel_start<t)r.push(["⚠️","Travel date has passed, file still in the sales pipeline"]);
   if(["PENDING PAYMENT","BOOK ESSENTIALS","BOOK FINAL ITEMS"].includes(f.status)&&n!=null&&n>=0&&n<=10)r.push(["⚠️","Arrives in "+dys(n)+", travel documents not sent"]);
