@@ -414,7 +414,7 @@ const view=()=>{const h=location.hash.slice(1).split("/");if(DLIST.includes(h[0]
 
 const hRank=x=>x.partner?0:1;
 const FOCUSV=["file","itin","view"];
-function render(keep){if(D&&D.hotels)D.hotels.sort((a,b)=>hRank(a)-hRank(b));
+function render(keep){{const hh=location.hash.slice(1).split("/");if(me&&(hh[0]==="h"||hh[0]==="t")&&hh[1]){S._open=[hh[0],hh[1]];location.hash=hh[0]==="h"?"#hotellist":"#menu";return}}if(D&&D.hotels)D.hotels.sort((a,b)=>hRank(a)-hRank(b));
   LP={};const v=view(),_sp=($("svp")||{}).scrollTop;
   $("app").innerHTML=`<header><div class="top"><div><img class="logo" src="logo.png" alt="Sapiens Travel DMC"><div class="trule"></div></div>${FOCUSV.includes(v)?`<div class="small"><button data-act="go-back">Close</button></div></div>`:`<div class="small">${uav(me.id,30)}${esc(me.full_name)} <span class="chip ${me.role==="admin"?"ok":"warn"}">${me.role}</span> <button id="out">Sign out</button></div></div>${navHtml(v)}`}</header><main>${S.note&&v!=="costs"?`<div class="msg ${/could not|Please|needs|no catalogue/i.test(S.note)?"bad":"ok"} noprint" style="margin:0 0 12px">${esc(S.note)}</div>`:""}${destNav(v)}${R[v]()}</main>${S.hpk?histPeek():S.svc?svcPanel():S.fpk?filePeek():S.agp?agencyPeek():S.lpk?listPeek():""}`;
   if(_sp){const e=$("svp");if(e)e.scrollTop=_sp}
@@ -498,7 +498,7 @@ document.addEventListener("change",async e=>{const t=e.target;
   if(S.pk&&/^pk-[ovhdt]$/.test(t.id)){if(t.id==="pk-d")S.lastD=t.value||null;const it=itinById(S.id),p=D.products.find(x=>x.id===S.pk.sel),o=$("pk-price");if(it&&p&&o)o.textContent=pkPriceTxt(it,p);return}
   if(t.id==="ai-p"){const o=$("ai-x");if(o)o.innerHTML=aiX(D.products.find(x=>x.id===t.value))}
   if(t.id==="md"){S.mode=t.value;render()}else if(t.id==="fc"){S.fc=t.value;render()}else if(t.id==="fs"){S.fs=t.value;render()}else if(t.id==="fsup"){S.fsup=t.value;render()}else if(t.dataset.mf!==undefined&&t.id.startsWith("mf-")){const k=t.id.slice(3);(S.mf||(S.mf={}))[k]=t.value;if(k==="region"){S.mf.country="";S.mf.location=""}if(k==="country")S.mf.location="";render()}else if(t.dataset.rf!==undefined&&t.id.startsWith("rf-")){(S.rf||(S.rf={}))[t.id.slice(3)]=t.value;render()}});
-addEventListener("hashchange",()=>{if(location.hash.startsWith("#s/")){S.pub=null;return pubView()}if(S.pub){S.pub=null;return location.reload()}if(me&&D){const v0=location.hash.slice(1).split("/")[0];if(!FOCUSV.includes(v0))S._from=location.hash;if(v0!==S._v){S.q="";S._v=v0}S.peek=null;S.svc=null;S.fpk=null;S.agp=null;S.lpk=null;S.hpk=null;S.tred=null;S.tradd=false;S.hopen=null;S.note="";S.log=null;S.pk=null;render();scrollTo(0,0)}});
+addEventListener("hashchange",()=>{if(location.hash.startsWith("#s/")){S.pub=null;return pubView()}if(S.pub){S.pub=null;return location.reload()}if(me&&D){const v0=location.hash.slice(1).split("/")[0];if(!FOCUSV.includes(v0))S._from=location.hash;if(v0!==S._v){S.q="";S._v=v0}S.peek=null;S.svc=null;S.fpk=null;S.agp=null;S.lpk=null;S.hpk=null;S.tred=null;S.tradd=false;S.hopen=null;S.note="";S.log=null;S.pk=null;if(S._open){if(S._open[0]==="h")S.hopen=S._open[1];else{S.peek=S._open[1];S.peekPh=0}S._open=null}render();scrollTo(0,0)}});
 /* ---------- Files, itineraries and quote builder ---------- */
 const STATUSES=["TO QUOTE","QUOTED","TO FOLLOW-UP","PENDING PAYMENT","BOOK ESSENTIALS","BOOK FINAL ITEMS","TRAVEL DOCS SENT","TO RECONFIRM","RECONFIRMED","IN TRAVEL","SEND TRAVEL REPORT","FINALIZED","LOST"];
 const KINDS=["transfer","tour","ticket","lodging","restaurant","rail","flight","info","other"];
